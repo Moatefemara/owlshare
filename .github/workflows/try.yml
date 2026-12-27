@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
+    inputs: { motion: { description: Only the gestures, type: boolean, default: false } }
 concurrency:
   group: try-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +33,7 @@ jobs:
         with: { name: build, path: build/all.tar, retention-days: 14 }
   phone:
     needs: build
+    if: ${{ !inputs.motion }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -91,12 +93,13 @@ jobs:
           disk-size: 6000M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none
-          script: tests/motion.sh build/OWLSHARE-test.apk build/before.apk out
+          script: QUICK=${{ inputs.motion && 1 || '' }} tests/motion.sh build/OWLSHARE-test.apk build/before.apk out
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'motion-${{ matrix.api }}', path: out, retention-days: 14 }
   windows:
     needs: build
+    if: ${{ !inputs.motion }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -127,6 +130,7 @@ jobs:
           git add -A; git commit -qm "Tried build ${{ github.run_id }}"; git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tried
   engines:
     needs: build
+    if: ${{ !inputs.motion }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

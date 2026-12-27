@@ -21,21 +21,22 @@ async function main() {
 
   // Which is faster? Taken in turns on the same machine, with the screen on and the picture showing.
   blob(T + '/sample.rvt', 120e6); const got = { old: { to: [], from: [] }, new: { to: [], from: [] } }, sum = async (j, ms = 200) => { const x = await settled(lap, j, ms); if (x.state !== 'done') throw new Error('speed run ' + x.state + ' ' + x.why); return x.bytes / (x.ended - x.began) / 1000 }
-  for (const v of ['old', 'new', 'new', 'old', 'old', 'new', 'new', 'old']) {
+  for (const v of process.env.QUICK ? [] : ['old', 'new', 'new', 'old', 'old', 'new', 'new', 'old']) {
     await put(v === 'new' ? NEW : OLD); const s = await ph.state(), dir = s.me.save; if (v === 'new') check('motion is on', !s.calm && await ph.ev('lively()'))
     await lap.api('empty'); await lap.api('add', { paths: [T + '/sample.rvt'] }); await sleep(500); got[v].to.push(await sum((await lap.api('send', { to: [me.id] }))[0]))
     await ph.api('empty'); await ph.api('add', { paths: [dir + '/sample.rvt'] }); await sleep(500); got[v].from.push(await sum((await ph.api('send', { to: [id] }))[0]))
     ph.sh(`rm -r '${dir}'`); fs.rmSync(T + '/lap/OWLSHARE', { recursive: true, force: true }); console.log(v, 'to phone', got[v].to.at(-1).toFixed(1), 'from phone', got[v].from.at(-1).toFixed(1), 'MB/s')
   }
   const mid = a => { a = [...a].sort((x, y) => x - y); return (a[1] + a[2]) / 2 }, mean = a => a.reduce((x, y) => x + y) / a.length
-  for (const w of ['to', 'from']) { const a = mean(got.old[w]), b = mean(got.new[w]); console.log(`SPEED android ${sdk}, ${w} phone: before ${a.toFixed(1)} (middle ${mid(got.old[w]).toFixed(1)}), after ${b.toFixed(1)} (middle ${mid(got.new[w]).toFixed(1)}) MB/s, ${((b / a - 1) * 100).toFixed(0)}%`) }
+  if (!process.env.QUICK) for (const w of ['to', 'from']) { const a = mean(got.old[w]), b = mean(got.new[w]); console.log(`SPEED android ${sdk}, ${w} phone: before ${a.toFixed(1)} (middle ${mid(got.old[w]).toFixed(1)}), after ${b.toFixed(1)} (middle ${mid(got.new[w]).toFixed(1)}) MB/s, ${((b / a - 1) * 100).toFixed(0)}%`) }
 
   // Every gesture, by touch. The two older phones here draw six pictures a second, as a very weak phone would; the newer two get a smaller screen, which this machine can draw smoothly.
   if (sdk > 30) ph.sh('wm size 540x1200; wm density 210')
   await put(NEW); const dir = (await ph.state()).me.save, here = '/sdcard/OwlTest'; ph.sh(`rm -r ${here}; mkdir -p ${here}/small; dd if=/dev/zero of=${here}/big.bin bs=1048576 count=1500 2>/dev/null; for i in 1 2 3 4 5; do dd if=/dev/urandom of=${here}/small/$i.dwg bs=100000 count=9 2>/dev/null; done; true`)
   const count = d => fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).length : 0; ph.sh(`dumpsys gfxinfo ${PKG} reset > /dev/null`)
+  await ph.ev(`window.L=[];for(const k of ['pointerdown','pointermove','pointerup','pointercancel','touchstart','touchend','touchcancel'])addEventListener(k,e=>{L.push([k,Math.round(e.timeStamp),e.target.className||e.target.tagName,Math.round(e.clientX||0),Math.round(e.clientY||0)].join(' '));L=L.slice(-60)},true)`); const heard = async () => console.log('what the page felt', await ph.ev('[innerWidth,innerHeight,devicePixelRatio,document.hidden].join()+"\\n"+L.join("\\n")'), JSON.stringify(ph.errs))
   const stop = film('motion'); await sleep(1000)
-  await moves({ cdp: (m, a) => ph.cdp(m, a), ev: x => ph.ev(x), sleep, check, state: () => ph.state(), shot: async n => fs.writeFileSync(`${OUT}/${n}.png`, execFileSync('adb', ['-s', ph.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })), big: here + '/big.bin', small: here + '/small', files: () => count(T + '/lap/OWLSHARE') + ph.sh(`find ${here} '${dir}' -type f 2>/dev/null | wc -l; true`).trim() }).catch(e => check('all the gestures', false, e.message))
+  await moves({ cdp: async (m, a) => { const r = await ph.cdp(m, a); if (r.error) (ph.errs = ph.errs || []).push(m + ' ' + r.error.message); return r }, ev: x => ph.ev(x), sleep, check, state: () => ph.state(), shot: async n => fs.writeFileSync(`${OUT}/${n}.png`, execFileSync('adb', ['-s', ph.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })), big: here + '/big.bin', small: here + '/small', files: () => count(T + '/lap/OWLSHARE') + ph.sh(`find ${here} '${dir}' -type f 2>/dev/null | wc -l; true`).trim() }).catch(async e => { check('all the gestures', false, e.message); await heard() })
   await stop(); console.log(ph.sh(`dumpsys gfxinfo ${PKG}`).split('\n').filter(l => /Total frames|Janky frames:|percentile/.test(l)).slice(0, 6).join(' | '))
 
   console.log('pictures a second', await ph.ev(`new Promise(f=>{let n=0;const t=performance.now(),q=()=>{n++;performance.now()-t<2000?requestAnimationFrame(q):f((n/2).toFixed(0))};q()})`))
@@ -43,7 +44,7 @@ async function main() {
   await ph.api('empty'); await ph.api('add', { paths: [here + '/small'] }); await sleep(1500)
   const g = await ph.ev(`(()=>{const c=s=>{const r=document.querySelector(s).getBoundingClientRect();return[(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio]};return[c('.heap'),c('.dev .ring')]})()`), n = (await ph.state()).jobs.length
   ph.sh('uiautomator dump /sdcard/w.xml >/dev/null 2>&1; true'); const m = ph.sh('cat /sdcard/w.xml').match(/class="android.webkit.WebView"[^>]*?bounds="\[(\d+),(\d+)\]/), [ox, oy] = m ? [+m[1], +m[2]] : [0, 0]; const h = g[0], d = g[1]
-  ph.sh(`input swipe ${[h[0] + ox, h[1] + oy, h[0] + (d[0] - h[0]) * .45 + ox, h[1] + (d[1] - h[1]) * .45 + oy].map(Math.round).join(' ')} 160`); check('thrown by a finger of Android itself', await until(async () => (await ph.state()).jobs.length === n + 1, 8, 'the throw').catch(() => false)); await sleep(2500)
+  ph.sh(`input swipe ${[h[0] + ox, h[1] + oy, h[0] + (d[0] - h[0]) * .45 + ox, h[1] + (d[1] - h[1]) * .45 + oy].map(Math.round).join(' ')} 160`); { const went = await until(async () => (await ph.state()).jobs.length === n + 1, 8, 'the throw').catch(() => false); check('thrown by a finger of Android itself', went); if (!went) { console.log('aimed at', g, ox, oy); await heard() } } await sleep(2500)
   ph.sh('settings put global animator_duration_scale 0; input keyevent HOME'); await sleep(800); ph.start(); await sleep(1500); check('stands still when the phone asks for less motion', await until(async () => (await ph.state()).calm && !await ph.ev('lively()'), 8, 'the calm').catch(() => false))
   const log = ph.adb('logcat', '-d'); check('no crash', !/FATAL EXCEPTION[\s\S]{0,300}com\.owlshare/.test(log)); lap.p.kill()
 }
