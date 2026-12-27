@@ -176,6 +176,15 @@ def t_quiet():
     check('no multicast', bool(ok), ok); r.kill()
     for n in (A, C): sh(f'ip netns exec {n} iptables -F')
 
+def t_alike():
+    """Both sit on a network with the same numbers that is not the same network; they only reach each other another way."""
+    blob(f'{W}/src/l.bin', 60000000)
+    sh(f'ip -n {C} addr flush dev wlan0; ip -n {C} addr add 10.10.1.2/24 dev wlan0; ip -n {A} route add 10.10.1.2 dev wlan0; ip -n {C} route add 10.9.1.1 dev wlan0')
+    for n, i in ((A, 1), (C, 2)): sh(f'ip -n {n} link add eth1 type veth peer name eth1p; ip -n {n} addr add 10.77.0.{i}/24 brd + dev eth1; ip -n {n} link set eth1 up; ip -n {n} link set eth1p up')
+    r = recv(); time.sleep(1); s = Proc(A, S, ['send', f'{W}/a', 'Alpha', '10.10.1.2:47800', f'{W}/src/l.bin']); ok = s.saw('OK ', 25)
+    check('two networks that look alike', bool(ok) and digest(f'{W}/b/OWLSHARE/l.bin') == digest(f'{W}/src/l.bin'), ok)
+    r.kill()
+
 def t_pause():
     for i in range(30): blob(f'{W}/src/p/{i}.bin', 9000000)
     slow('wlan0', 500)

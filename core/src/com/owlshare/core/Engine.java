@@ -362,15 +362,20 @@ public final class Engine {
             r.add(y);
         }
         if (r.isEmpty()) {
-            // No shared network that either knows of, yet they are talking: use the road they talk over.
-            Way y = new Way();
-            y.to = l.remote;
-            y.port = l.dialed ? l.remotePort : p;
-            y.kind = Env.Net.WIFI;
-            y.key = "link>" + l.remote.getHostAddress();
-            r.add(y);
+            // No shared network that either knows of, yet they are talking.
+            r.add(talking(l));
         }
         return r;
+    }
+
+    /** The road that the two already talk over. */
+    private static Way talking(Link l) {
+        Way y = new Way();
+        y.to = l.remote;
+        y.port = l.dialed ? l.remotePort : (int) l.info.num("p", PORT);
+        y.kind = Env.Net.WIFI;
+        y.key = "link>" + l.remote.getHostAddress();
+        return y;
     }
 
     private final HashSet<String> pumping = new HashSet<String>();
@@ -425,7 +430,12 @@ public final class Engine {
                 }
                 if (direct) for (Job.Pipe p : j.pipes()) if (Env.Net.WIFI.equals(p.kind)) p.close();
                 final Link on = l;
-                for (final Way w : ways(l)) {
+                List<Way> ws = ways(l);
+                // Two networks can look alike and not be the same one. When every road by address has failed, take the one they talk over.
+                boolean lost = ws.get(0).via != null;
+                for (Way w : ws) lost &= !have.containsKey(w.key) && later.containsKey(w.key);
+                if (lost) ws.add(talking(l));
+                for (final Way w : ws) {
                     if (direct && Env.Net.WIFI.equals(w.kind)) continue;
                     int n = 0;
                     if (w.via != null) { Integer h = have.get(w.key); n = h == null ? 0 : h; }
@@ -465,7 +475,7 @@ public final class Engine {
             if (now - p.lastAt > ms) { p.close(); continue; }
             if (now - p.lastAt < 700) continue;
             if (nets == null) nets = env.nets();
-            boolean here = nets.isEmpty() ? false : p.local.startsWith("127.");
+            boolean here = p.local.startsWith("127.");
             for (Env.Net n : nets) if (n.addr.getHostAddress().equals(p.local)) here = true;
             if (!here) p.close();
         }

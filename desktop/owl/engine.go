@@ -862,14 +862,19 @@ func (e *Engine) ways(l *Link) []way {
 		r = append(r, y)
 	}
 	if r == nil {
-		// No shared network that either knows of, yet they are talking: use the road they talk over.
-		to := l.rem
-		if !l.dialed {
-			to = netip.AddrPortFrom(l.rem.Addr(), l.port())
-		}
-		r = append(r, way{nil, to, Wifi, 0, "link>" + to.Addr().String()})
+		// No shared network that either knows of, yet they are talking.
+		r = append(r, talking(l))
 	}
 	return r
+}
+
+// talking is the road that the two already talk over.
+func talking(l *Link) way {
+	to := l.rem
+	if !l.dialed {
+		to = netip.AddrPortFrom(l.rem.Addr(), l.port())
+	}
+	return way{nil, to, Wifi, 0, "link>" + to.Addr().String()}
 }
 
 // pump keeps a transfer's roads open for as long as it lives.
@@ -966,7 +971,18 @@ func (e *Engine) pumpLoop(j *Job) {
 				}
 			}
 		}
-		for _, w := range e.ways(l) {
+		ws := e.ways(l)
+		// Two networks can look alike and not be the same one. When every road by address has failed, take the one they talk over.
+		lost := ws[0].via != nil
+		mu.Lock()
+		for _, w := range ws {
+			lost = lost && have[w.key] == 0 && !later[w.key].IsZero()
+		}
+		mu.Unlock()
+		if lost {
+			ws = append(ws, talking(l))
+		}
+		for _, w := range ws {
 			if direct && w.kind == Wifi {
 				continue
 			}
