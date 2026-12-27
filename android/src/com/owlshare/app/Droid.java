@@ -143,7 +143,8 @@ final class Droid implements Env {
 
     public void arrived(final List<File> tops) {
         ArrayList<String> l = new ArrayList<String>();
-        for (File f : tops) walk(f, l);
+        // From Android 11 on, one call takes in a whole folder. File by file, it would hold up the storage for minutes.
+        for (File f : tops) if (Build.VERSION.SDK_INT >= 30) l.add(f.getPath()); else walk(f, l);
         for (int i = 0; i < l.size(); i += 500) MediaScannerConnection.scanFile(c, l.subList(i, Math.min(l.size(), i + 500)).toArray(new String[0]), null, null);
     }
 
