@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -106,6 +107,11 @@ public final class Main extends Activity {
                     final String r = c.app == null ? "{\"ok\":false,\"why\":\"error\"}" : c.app.call(word, args);
                     js("owl.back(" + id + "," + quote(r) + ")");
                 } });
+            }
+            /** A light touch: 0 a tick, 1 a landing, 2 all is well, 3 not so well. The phone's own setting for touch feedback decides whether it is felt. */
+            @JavascriptInterface public void feel(final int k) {
+                final int n = Build.VERSION.SDK_INT >= 30 && k >= 2 ? (k == 2 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.REJECT) : k == 0 ? HapticFeedbackConstants.CLOCK_TICK : k == 1 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.VIRTUAL_KEY;
+                runOnUiThread(new Runnable() { public void run() { if (web != null) web.performHapticFeedback(n); } });
             }
             @JavascriptInterface public void ready() { ready = true; fresh = true; c.changed(); String t = waiting; waiting = null; if (t != null) js(t); }
         }, "Owl");

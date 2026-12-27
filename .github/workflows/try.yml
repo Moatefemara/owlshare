@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: actions/setup-go@v5
@@ -23,7 +24,10 @@ jobs:
         run: |
           keytool -genkeypair -keystore /tmp/k.p12 -storepass testing -alias t -dname CN=test -keyalg RSA -validity 30
           $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks /tmp/k.p12 --ks-pass pass:testing --out build/OWLSHARE-test.apk build/OWLSHARE-unsigned.apk
-          tar cf build/all.tar build/core build/jvm build/owlshare-linux build/plain.exe build/OWLSHARE.exe build/OWLSHARE-unsigned.apk build/OWLSHARE-test.apk
+          # Version 1.0 as it was handed over, to measure this one against.
+          git worktree add -q /tmp/before 5dde3bb; (cd /tmp/before; tools/desktop.sh; cp build/OWLSHARE.exe build/plain.exe; tools/android.sh build/plain.exe)
+          $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks /tmp/k.p12 --ks-pass pass:testing --out build/before.apk /tmp/before/build/OWLSHARE-unsigned.apk
+          tar cf build/all.tar build/core build/jvm build/owlshare-linux build/plain.exe build/OWLSHARE.exe build/OWLSHARE-unsigned.apk build/OWLSHARE-test.apk build/before.apk
       - uses: actions/upload-artifact@v4
         with: { name: build, path: build/all.tar, retention-days: 14 }
   phone:
@@ -59,6 +63,38 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'phone-${{ matrix.api }}', path: out, retention-days: 14 }
+  # The gestures by touch with motion on, films of them, and the speed next to 1.0 on the same machine.
+  motion:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: [ 26, 29, 33, 36 ] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: build }
+      - run: |
+          tar xf all.tar; echo "$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)" >> $GITHUB_PATH
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 3072M
+          disk-size: 6000M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none
+          script: tests/motion.sh build/OWLSHARE-test.apk build/before.apk out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'motion-${{ matrix.api }}', path: out, retention-days: 14 }
   windows:
     needs: build
     runs-on: windows-latest
@@ -77,7 +113,7 @@ jobs:
         with: { name: windows, path: out, retention-days: 14 }
   # The pictures and the build that was tried, on a branch that each run replaces.
   hand:
-    needs: [build, phone, windows]
+    needs: [build, phone, motion, windows]
     if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -86,7 +122,7 @@ jobs:
         with: { path: all }
       - run: |
           which convert || sudo apt-get install -y -q imagemagick > /dev/null; mkdir -p out/tried; tar xf all/build/all.tar -C all; cp all/build/OWLSHARE-unsigned.apk out/tried/; cd all
-          for d in phone-* windows; do mkdir -p ../out/$d; for f in $d/*; do case $f in *.png) if [ $d = phone-35 ] || [ $d = phone-36 ] || [ $d = windows ]; then cp "$f" ../out/$d/; else convert "$f" -resize 540x\> -quality 80 ../out/$d/$(basename "$f" .png).jpg; fi;; *.txt) tail -c 400000 "$f" > ../out/$d/$(basename "$f");; esac; done; done
+          for d in phone-* motion-* windows; do mkdir -p ../out/$d; for f in $d/*; do case $f in *.png) if [ $d = phone-35 ] || [ $d = phone-36 ] || [ $d = windows ]; then cp "$f" ../out/$d/; else convert "$f" -resize 540x\> -quality 80 ../out/$d/$(basename "$f" .png).jpg; fi;; *.mp4) cp "$f" ../out/$d/;; *.txt) tail -c 400000 "$f" > ../out/$d/$(basename "$f");; esac; done; done
           cd ../out; git init -q -b tried; git config user.name OWLEMAR; git config user.email 108162906+Moatefemara@users.noreply.github.com
           git add -A; git commit -qm "Tried build ${{ github.run_id }}"; git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} tried
   engines:

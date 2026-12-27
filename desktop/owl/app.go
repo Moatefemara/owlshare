@@ -265,6 +265,8 @@ func (a *App) do(word string, m M) (any, error) {
 		e.Store.Put(m.str("k"), m["v"])
 		e.disco.hurry()
 		e.changed()
+	case "look":
+		e.disco.hurry()
 	case "trust":
 		e.Store.Trust(id, m.is("on"))
 		e.changed()

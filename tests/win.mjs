@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import crypto from 'node:crypto'
+import { moves } from './moves.mjs'
 const OUT = process.argv[2], EXE = path.resolve('build/OWLSHARE.exe'); fs.mkdirSync(OUT, { recursive: true })
 const sleep = ms => new Promise(f => setTimeout(f, ms)); let bad = 0
 const check = (n, v, ...m) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, ...m) }
@@ -22,7 +23,7 @@ async function main() {
   const api = async (w, a = {}) => { const r = await (await fetch(url + 'api/' + w, { method: 'POST', headers: { 'x-owl': key }, body: JSON.stringify(a) })).json(); if (!r.ok) throw new Error(w + ' ' + r.why); return r.v }
   let s = await api('state'); console.log(s.me, s.nets, s.can, 'fw', s.fw)
   const page = await until(async () => (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => x.type === 'page' && x.url.startsWith(url)), 40, 'the window').catch(e => (check('its own window with its screens', false, e.message), null))
-  if (page) { const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(f => ws.onopen = f); let n = 0; const w = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); w.get(m.id)?.(m) }; const ev = x => new Promise(f => { w.set(++n, m => f(m.result?.result?.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: x, returnByValue: true, awaitPromise: true } })) }); await sleep(2500); check('its own window with its screens', await ev("!!document.querySelector('.dock')"), await ev('innerWidth+"x"+innerHeight+" "+navigator.userAgent')); globalThis.ev = ev }
+  if (page) { const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(f => ws.onopen = f); let n = 0; const w = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); w.get(m.id)?.(m) }; const ev = x => new Promise(f => { w.set(++n, m => f(m.result?.result?.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: x, returnByValue: true, awaitPromise: true } })) }); await sleep(2500); check('its own window with its screens', await ev("!!document.querySelector('.dock')"), await ev('innerWidth+"x"+innerHeight+" "+navigator.userAgent')); globalThis.ev = ev; globalThis.cdp = (method, params) => new Promise(f => { w.set(++n, f); ws.send(JSON.stringify({ id: n, method, params })) }) }
   console.log(ps(`Get-Process | Where-Object {$_.MainWindowTitle} | ForEach-Object {$_.ProcessName + ' | ' + $_.MainWindowTitle}`)); shot('win-home')
   const java = (...a) => spawn('java', ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dsun.jnu.encoding=UTF-8', '-cp', 'build/core;build/jvm', 'Cli', ...a], { stdio: ['pipe', 'pipe', 'inherit'] })
   const ip = s.nets[0].a, r = java('recv', path.join(T, 'ph'), 'Phone'); let ro = ''; r.stdout.on('data', d => ro += d); await sleep(1500)
@@ -37,6 +38,12 @@ async function main() {
   // The parts that belong to Windows itself.
   for (const [w, a, look] of [['shell', { on: true }, x => x.shell], ['autorun', { on: true }, x => x.autorun], ['autorun', { on: false }, x => !x.autorun], ['shell', { on: false }, x => !x.shell], ['firewall', {}, x => x.fw]]) try { await api(w, a); check('Windows: ' + w + ' ' + JSON.stringify(a), await until(async () => look(await api('state')), 15, w)) } catch (e) { check('Windows: ' + w, false, e.message) }
   await api('direct', { on: true }); const d = await until(async () => { const d = (await api('state')).direct; return d.state !== 'start' && d.state !== 'off' && d }, 60, 'an answer about the hotspot').catch(e => ({ state: e.message })); check('hotspot stands or says why not', d.state === 'on' || d.state === 'fail' && d.why, JSON.stringify(d))
+  // What a mouse can do in its window: throwing, and pushing a card aside.
+  if (globalThis.cdp) {
+    const r2 = java('recv', path.join(T, 'ph'), 'Phone'); await sleep(1500); await api('dial', { at: ip + ':47801' }).catch(e => console.log('dial', e.message)); await sleep(1500); await ev('S.calm = false; 1'); await api('set', { k: 'lively', v: true }); fs.mkdirSync(T + '/small'); for (let i = 0; i < 6; i++) fs.writeFileSync(`${T}/small/${i}.dwg`, crypto.randomBytes(2e6))
+    const count = d => fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).length : 0
+    console.log('moves', await ev('lively()'), 'calm', (await api('state')).calm); await moves({ cdp, ev, sleep, check, mouse: true, brief: true, state: () => api('state'), shot: async n => shot('win-' + n), small: T + '/small', files: () => count(T + '/ph/OWLSHARE') + count(path.join(os.homedir(), 'Downloads', 'OWLSHARE')) }).catch(e => { check('moves by mouse', false, e.message); shot('win-moves-stopped') }); r2.kill()
+  }
   // Opened a second time with a file, as the right-click menu does: the first one takes it.
   await api('empty'); execSync(`"${EXE}" "${S}\\كبير.dwg"`); await sleep(1500); check('a second opening hands its file to the first', (await api('state')).basket.n === 1); shot('win-again')
   p.kill()

@@ -81,26 +81,35 @@ const P = {
 const I = ({ n, c }) => html`<svg class=${'i ' + (c || '')} viewBox="0 0 24 24" aria-hidden="true"><path d=${P[n] || P.file} /></svg>`
 const devIcon = t => t === 'laptop' ? 'laptop' : t === 'web' ? 'web' : 'phone'
 
-// The owl of the family, with eyes that follow what goes on.
-const Owl = ({ look }) => {
-  const [dx, dy] = look || [0, 0]
-  return html`<svg viewBox="24 20 60 74" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <defs><linearGradient id="ob" x1="54" y1="24" x2="54" y2="86" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4A4F56"/><stop offset="1" stop-color="#24272B"/></linearGradient></defs>
+// The owl of the family. Its eyes, lids and arrows are moved from live.js.
+const Owl = () => html`<svg viewBox="24 20 60 74" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <defs><linearGradient id="ob" x1="54" y1="24" x2="54" y2="86" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4A4F56"/><stop offset="1" stop-color="#24272B"/></linearGradient><clipPath id="oe"><circle cx="42.5" cy="47" r="11"/><circle cx="65.5" cy="47" r="11"/></clipPath></defs>
   <path d="M30 25 L43 34.5 Q54 31 65 34.5 L78 25 Q82 44 77 59 Q71 75 54 82 Q37 75 31 59 Q26 44 30 25 Z" fill="url(#ob)" stroke="#7C828A" stroke-width="1.6"/>
-  ${[42.5, 65.5].map(x => html`<g class="lid"><circle cx=${x} cy="47" r="11" fill="#0E0F11" stroke="#E9EBEE" stroke-width="2.4"/><g class="eye" style=${`transform:translate(${dx * 3.2}px,${dy * 3.2}px)`}><circle cx=${x} cy="47" r="6.4" stroke="#8E949B" stroke-width="1.7"/><circle cx=${x} cy="47" r="2.7" fill="#F4F5F7"/></g></g>`)}
-  <path d="M31 33.5 L54 44 L77 33.5" stroke="#E9EBEE" stroke-width="2.4"/><path d="M50.6 51 L57.4 51 L54 58.5 Z" fill="#C6CAD0"/>
-  <path d="M44.5 65.4 H62.6 M58.6 61.4 L62.8 65.4 L58.6 69.4" stroke="#E9EBEE" stroke-width="2.5"/><path d="M61.6 73.2 H47.4 M51.2 69.6 L47.2 73.2 L51.2 76.8" stroke="#B4B9C0" stroke-width="2.5"/></svg>`
-}
+  ${[42.5, 65.5].map(x => html`<g><circle cx=${x} cy="47" r="11" fill="#0E0F11"/><g class="eye"><circle cx=${x} cy="47" r="6.4" stroke="#8E949B" stroke-width="1.7"/><circle cx=${x} cy="47" r="2.7" fill="#F4F5F7"/></g></g>`)}
+  <g clip-path="url(#oe)"><g class="lid"><rect x="28" y="4" width="52" height="31" fill="#3A3E44"/><path d="M28 35H80" stroke="#8E949B" stroke-width="1.6"/></g><g class="joy" style="opacity:0">${[42.5, 65.5].map(x => html`<path d=${`M${x - 5.6} 49.6Q${x} 40.4 ${x + 5.6} 49.6`} stroke="#F4F5F7" stroke-width="3"/>`)}</g></g>
+  ${[42.5, 65.5].map(x => html`<circle cx=${x} cy="47" r="11" stroke="#E9EBEE" stroke-width="2.4"/>`)}
+  <path class="brow" d="M31 33.5 L54 44 L77 33.5" stroke="#E9EBEE" stroke-width="2.4"/><path d="M50.6 51 L57.4 51 L54 58.5 Z" fill="#C6CAD0"/>
+  <path class="ar" d="M44.5 65.4 H62.6 M58.6 61.4 L62.8 65.4 L58.6 69.4" stroke="#E9EBEE" stroke-width="2.5"/><path class="ar" d="M61.6 73.2 H47.4 M51.2 69.6 L47.2 73.2 L51.2 76.8" stroke="#B4B9C0" stroke-width="2.5"/></svg>`
 
 // ---- moving around
 
-let tab = 'home', sheets = [], note = '', noteAt = 0, redraw = () => { }
+let tab = 'home', sheets = [], note = '', noteAt = 0, noteBack = null, redraw = () => { }
 const go = t => { tab = t; redraw() }
 const open_ = (n, p) => { sheets = [...sheets, { n, p: p || {} }]; redraw() }
 const close_ = () => { sheets = sheets.slice(0, -1); redraw() }
 const shut = () => { sheets = []; redraw() }
 let noteT
-const say = t => { note = t; noteAt++; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; redraw() }, 3200 + t.length * 45); redraw() }
+const say = (t, back) => { note = t; noteBack = back || null; noteAt++; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; redraw() }, back ? LATER : 3200 + t.length * 45); redraw() }
+// What a swipe does waits a few seconds, so that it can be taken back.
+const LATER = 5000, gone = new Set()
+const later = (ids, t, act, back) => {
+  ids.forEach(i => gone.add(i))
+  const free = () => { ids.forEach(i => gone.delete(i)); redraw() }
+  const go = setTimeout(async () => { await act(); setTimeout(free, 1500) }, LATER + 200)
+  say(t, () => { clearTimeout(go); if (back) back(); free(); note = ''; redraw(); feel(0) })
+}
+const stopIt = j => { const run = j.state === 'run'; if (run) ask('pause', { id: j.id, on: true }, true); later([j.id], 'النقل هيقف.', () => ask('stop', { id: j.id }, true), () => { if (run) ask('pause', { id: j.id, on: false }, true) }) }
+const forget = j => later([j.id], 'اتشال من القايمة. الملفات زي ما هي في مكانها.', () => ask('forget-job', { id: j.id }, true))
 const live = j => ['run', 'pause', 'lost', 'ask', 'scan', 'end'].includes(j.state)
 const typing = () => window.innerWidth >= 880
 
@@ -112,8 +121,27 @@ const Th = ({ x }) => {
   const pic = !bad && x.key && (x.kind === 'pic' || x.kind === 'vid' || x.kind === 'app' && S.can.apps)
   return html`<span class="th">${pic ? html`<img src=${thumb(x.key)} onError=${() => setBad(true)} alt=""/>` : html`<${I} n=${x.kind}/>`}</span>`
 }
-const Sheet = ({ title, full, children, foot, onClose }) => html`<div class="veil" onClick=${e => e.target === e.currentTarget && (onClose || close_)()}>
-  <section class=${'sheet' + (full ? ' full' : '')} role="dialog" aria-label=${title}><header><h2>${title}</h2><button class="icon" aria-label="اقفل" onClick=${onClose || close_}><${I} n="x"/></button></header>${children}${foot && html`<div class="foot">${foot}</div>`}</section></div>`
+const Sheet = ({ title, full, children, foot, onClose }) => {
+  const el = useRef(), bye = onClose || close_
+  // Pulled down by its top, it goes away.
+  const pull = e => { if (e.target.closest('button') || typing()) return; track(e, { lock: (x, y) => y > Math.abs(x), start: () => { el.current.style.transition = 'none' }, move: (x, y) => { el.current.style.transform = `translateY(${Math.max(0, y)}px)` },
+    end: (x, y, v, off) => { const c = el.current; if (!c) return; c.style.transition = ''; if (!off && (y > 130 || v[1] > .7 && y > 30)) { feel(0); c.style.transform = 'translateY(100%)'; setTimeout(bye, lively() ? 170 : 0) } else c.style.transform = '' } }) }
+  return html`<div class="veil" onClick=${e => e.target === e.currentTarget && bye()}>
+  <section ref=${el} class=${'sheet' + (full ? ' full' : '')} role="dialog" aria-label=${title}><header onPointerDown=${pull}><h2>${title}</h2><button class="icon" aria-label="اقفل" onClick=${bye}><${I} n="x"/></button></header>${children}${foot && html`<div class="foot">${foot}</div>`}</section></div>`
+}
+/** A card that can be pushed aside. It has to go a good part of the way, so that scrolling never does it. */
+const Swipe = ({ n, t, act, peek, children }) => {
+  const el = useRef(), [on, setOn] = useState(false)
+  const down = e => {
+    if (e.target.closest('.txt,input,textarea')) return
+    let far = false
+    const w = el.current.offsetWidth, need = Math.max(120, w * .42)
+    track(e, { lock: (x, y) => Math.abs(x) > Math.abs(y) * 1.4, start: () => { setOn(true); el.current.style.transition = 'none' },
+      move: x => { const f = Math.abs(x) > need; if (f !== far) { far = f; feel(0); el.current.parentNode.classList.toggle('far', f) } el.current.parentNode.style.setProperty('--at', x > 0 ? 'left' : 'right'); el.current.style.transform = `translateX(${x}px)` },
+      end: (x, y, v, off) => { const c = el.current; if (!c) return; c.style.transition = ''; if (far && !off) { feel(1); c.style.transform = `translateX(${Math.sign(x) * (w + 40)}px)`; setTimeout(() => { act(); if (el.current) { el.current.style.transform = ''; el.current.parentNode.classList.remove('far'); setOn(false) } }, lively() ? 190 : 0) } else { c.style.transform = ''; c.parentNode.classList.remove('far'); setTimeout(() => setOn(false), 220) } } })
+  }
+  return html`<div class=${'swipe' + (on ? ' on' : '') + (peek ? ' peek' : '')}><div class="under"><span><${I} n=${n}/>${t}</span><span><${I} n=${n}/>${t}</span></div><div class="over" ref=${el} onPointerDown=${down}>${children}</div></div>`
+}
 const Seg = ({ v, set, of }) => html`<div class="seg" role="tablist">${of.map(([k, l]) => html`<button role="tab" aria-selected=${v === k} class=${v === k ? 'on' : ''} onClick=${() => set(k)}>${l}</button>`)}</div>`
 const Qr = ({ t }) => {
   const d = useMemo(() => {
@@ -130,87 +158,50 @@ const Busy = ({ t }) => html`<div class="busy"><span class="spin"></span>${t}</d
 
 // ---- the sky
 
+/** Where the rings of the devices stand. */
 function spots(n, w, h, big) {
-  const cx = w / 2, cy = h * (n ? .5 : .43), rx = Math.min(w / 2 - 56, big ? 260 : 150), ry = Math.min(h / 2 - (big ? 80 : 66), big ? 230 : 190)
+  const cx = w / 2, cy = h * (n > 1 ? .5 : n ? .58 : .43), rx = Math.min(w / 2 - 56, big ? 260 : 150), top = big ? 92 : 78, low = big ? 98 : 80
   const l = []
   for (let i = 0; i < n; i++) {
-    const a = (n === 1 ? -90 : n === 2 ? [-90, 90][i] : -90 + 360 * i / n) * Math.PI / 180, k = n > 8 && i % 2 ? .68 : 1
-    l.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k + (n === 1 ? 6 : 0)])
+    const a = (n === 1 ? -90 : n === 2 ? [-90, 90][i] : -90 + 360 * i / n) * Math.PI / 180, k = n > 8 && i % 2 ? .68 : 1, y = Math.sin(a), ry = Math.min(y < 0 ? cy - top : h - cy - low, n === 1 ? 270 : big ? 230 : 210)
+    l.push([cx + Math.cos(a) * rx * k, cy + y * ry * k])
   }
-  return { cx, cy, l, rx, ry }
+  return { cx, cy, l }
 }
 
+let stage = null, landed = null
 function Sky({ s, multi, setMulti }) {
-  const box = useRef(), cv = useRef(), [sz, setSz] = useState([0, 0]), [look, setLook] = useState([0, 0]), [over, setOver] = useState('')
+  const box = useRef(), cv = useRef(), bird = useRef(), st = useRef(), [sz, setSz] = useState([0, 0])
   const jobs = s.jobs.filter(j => ['run', 'pause', 'lost', 'end'].includes(j.state))
   const ids = s.peers.map(p => p.id)
   const peers = [...s.peers, ...jobs.filter(j => !ids.includes(j.peer) && j.peer).map(j => ({ id: j.peer, name: j.pn, type: j.pt, kind: '' })).filter((p, i, a) => a.findIndex(q => q.id === p.id) === i)]
-  if (s.web.on && s.web.live) peers.push({ id: 'web', name: 'متصفح', type: 'web', kind: '' })
+  if (s.web.on && s.web.live && !peers.some(p => p.id === 'web')) peers.push({ id: 'web', name: 'متصفح', type: 'web', kind: '' })
   useEffect(() => { const f = () => box.current && setSz([box.current.clientWidth, box.current.clientHeight]); f(); const o = new ResizeObserver(f); o.observe(box.current); return () => o.disconnect() }, [])
+  useEffect(() => { st.current = stage = Stage(box.current, cv.current, bird.current); stage.hold = id => id !== 'web' && open_('dev', { id }); return () => { if (stage === st.current) stage = null; st.current.off() } }, [])
   const big = sz[0] > 560, G = spots(peers.length, sz[0], sz[1], big)
-  const now = useRef({}); now.current = { G, peers, jobs, big, web: s.web }
-  useEffect(() => {
-    let on = true, t0 = performance.now(), bits = []
-    let drawn = 0, last = 0, pace = 16, weak = false
-    const paint = t => {
-      if (!on) return
-      const c = cv.current, { G, peers, jobs, big } = now.current
-      // A phone that can't keep up with its own screen keeps its strength for the transfer: the picture goes still.
-      if (!jobs.length) weak = false
-      else if (!weak && last) { pace += (Math.min(200, t - last) - pace) * .12; weak = pace > 42 }
-      if (!jobs.length) pace = 16
-      last = t
-      // Thirty a second look the same here.
-      if (t - drawn < 30) return requestAnimationFrame(paint)
-      drawn = t
-      if (c && !document.hidden) {
-        const r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight
-        if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r) }
-        const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.lineWidth = 1
-        const base = big ? 96 : 74, step = big ? 62 : 46
-        for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(85,90,98,${.42 - i * .09})`; g.beginPath(); g.arc(G.cx, G.cy, base + i * step, 0, 7); g.stroke() }
-        if (!jobs.length) { const k = ((t - t0) / 3600) % 1; g.strokeStyle = `rgba(233,235,238,${.34 * (1 - k)})`; g.lineWidth = 1.4; g.beginPath(); g.arc(G.cx, G.cy, base + k * step * 3.6, 0, 7); g.stroke() }
-        peers.forEach((p, i) => {
-          const [x, y] = G.l[i] || [0, 0], d = Math.hypot(x - G.cx, y - G.cy) || 1, ux = (x - G.cx) / d, uy = (y - G.cy) / d, a = base - 12, b = d - (big ? 44 : 38) + Math.min(0, uy) * (big ? 42 : 38)
-          if (b <= a) return
-          const js = jobs.filter(j => j.peer === p.id)
-          g.strokeStyle = js.length ? 'rgba(233,235,238,.5)' : 'rgba(85,90,98,.6)'; g.lineWidth = 1.3; g.setLineDash(js.length || p.on ? [] : [2, 6]); g.beginPath(); g.moveTo(G.cx + ux * a, G.cy + uy * a); g.lineTo(G.cx + ux * b, G.cy + uy * b); g.stroke(); g.setLineDash([])
-          for (const j of js) if (!weak && j.state === 'run' && j.speed > 0) {
-            const n = 5 + Math.min(9, Math.log2(1 + j.speed / 2e6) * 1.4), v = .35 + Math.min(1.5, j.speed / 9e7)
-            for (let q = 0; q < n; q++) { let k = ((t / 1000 * v + q / n) % 1); if (!j.out) k = 1 - k; g.fillStyle = `rgba(246,247,248,${.35 + .65 * Math.sin(k * Math.PI)})`; g.beginPath(); g.arc(G.cx + ux * (a + (b - a) * k), G.cy + uy * (a + (b - a) * k), 1.6 + 1.5 * Math.sin(k * Math.PI), 0, 7); g.fill() }
-          }
-        })
-      }
-      weak ? setTimeout(() => { last = 0; requestAnimationFrame(paint) }, 900) : requestAnimationFrame(paint)
-    }
-    requestAnimationFrame(paint)
-    return () => { on = false }
-  }, [])
-  // The eyes go to whoever is busy, or to the finger.
-  const act = jobs.find(j => j.state === 'run'), ai = act ? peers.findIndex(p => p.id === act.peer) : -1
-  const eyes = ai >= 0 && G.l[ai] ? (() => { const x = G.l[ai][0] - G.cx, y = G.l[ai][1] - G.cy, d = Math.hypot(x, y) || 1; return [x / d, y / d] })() : look
-  const follow = e => { const r = box.current.getBoundingClientRect(), x = e.clientX - r.left - G.cx, y = e.clientY - r.top - G.cy, d = Math.max(60, Math.hypot(x, y)); setLook([x / d, y / d]) }
+  useEffect(() => { if (sz[0]) st.current.update({ G, peers, jobs, big, asleep: !s.nets.length && s.direct.state !== 'on' && !peers.length }) })
   const total = jobs.filter(j => j.state === 'run').reduce((a, j) => a + j.speed, 0)
   const ready = s.basket.n > 0
   const tap = p => {
+    if (st.current.moved) { st.current.moved = false; return }
     if (p.id === 'web') return open_('web')
     const j = jobs.find(j => j.peer === p.id)
     if (multi) return setMulti(multi.includes(p.id) ? multi.filter(x => x !== p.id) : [...multi, p.id])
+    feel(0)
     if (ready) return sendTo([p.id])
     if (j) return go('moves')
     open_('dev', { id: p.id })
   }
-  const hold = useRef()
-  return html`<div class="sky" ref=${box} onPointerMove=${follow} onPointerLeave=${() => setLook([0, 0])}>
+  const eye = e => st.current && st.current.look(e.clientX, e.clientY, e.pointerType === 'mouse' ? 1600 : 1100)
+  return html`<div class="sky" ref=${box} onPointerMove=${eye} onPointerDown=${eye}>
     <canvas ref=${cv}></canvas>
     <div class="where"><${Where} s=${s}/></div>
-    ${sz[0] > 0 && html`<div class="owl" style=${`left:${G.cx}px;top:${G.cy}px`}><${Owl} look=${eyes}/></div>`}
-    ${total > 0 && html`<div class="rate" style=${`left:${G.cx}px;top:${G.cy + (big ? 86 : 64)}px`}><bdi>${rateOf(total)}</bdi></div>`}
-    ${sz[0] > 0 && peers.map((p, i) => {
-    const j = jobs.find(j => j.peer === p.id), f = j && j.bytes ? j.done / j.bytes : 0, [x, y] = G.l[i]
-    return html`<button key=${p.id} class=${'dev' + (ready && !j ? ' ready' : '') + (over === p.id ? ' over' : '')} style=${`left:${x}px;top:${y}px`} onClick=${() => tap(p)} aria-label=${p.name}
-      onContextMenu=${e => { e.preventDefault(); p.id !== 'web' && open_('dev', { id: p.id }) }}
-      onDragOver=${e => { e.preventDefault(); setOver(p.id) }} onDragLeave=${() => setOver('')} onDrop=${e => { e.stopPropagation(); setOver(''); dropped(e, p.id) }}>
+    <button class="owl" ref=${bird} aria-label="دوّر على الأجهزة تاني" onClick=${() => { st.current.ping(); ask('look', { on: true }, true) }}><${Owl}/></button>
+    ${total > 0 ? html`<div class="rate" style=${`left:${G.cx}px;top:${G.cy + (big ? 86 : 64)}px`}><bdi>${rateOf(total)}</bdi></div>` : landed && html`<div class="rate end" key=${landed.k} style=${`left:${G.cx}px;top:${G.cy + (big ? 86 : 64)}px`}><${I} n="ok"/>${landed.t}</div>`}
+    ${sz[0] > 0 && peers.map(p => {
+    const j = jobs.find(j => j.peer === p.id), f = j && j.bytes ? j.done / j.bytes : 0
+    return html`<button key=${p.id} data-dev=${p.id} class=${'dev' + (ready && !j && p.id !== 'web' ? ' ready' : '')} style="left:0;top:0;opacity:0" onClick=${() => tap(p)} aria-label=${p.name} onPointerDown=${e => st.current.grab(p.id, e)}
+      onContextMenu=${e => { e.preventDefault(); if (e.button === 2 && p.id !== 'web' && !sheets.length) open_('dev', { id: p.id }) }} onDrop=${e => { e.stopPropagation(); st.current.hover(); dropped(e, p.id) }}>
       <span class="ring"><${I} n=${devIcon(p.type)}/>${j && html`<svg class="arc" viewBox="0 0 76 76" fill="none"><circle cx="38" cy="38" r="35.500" stroke="#33373c" stroke-width="3.500"/><circle cx="38" cy="38" r="35.500" stroke="#f6f7f8" stroke-width="3.500" stroke-linecap="round" pathLength="100" stroke-dasharray=${`${Math.max(.01, f * 100)} 100`}/></svg>`}
       ${multi && multi.includes(p.id) && html`<span class="tick"><${I} n="ok"/></span>`}</span>
       <b>${p.name}</b><small>${j ? html`<bdi>${Math.floor(f * 100)}%</bdi>` : ROAD[p.kind] || (p.type === 'laptop' ? 'لاب' : p.type === 'web' ? '' : 'موبايل')}</small></button>`
@@ -232,13 +223,23 @@ const sendTo = async ids => { const r = await ask('send', { to: ids }); if (r.ok
 let setMultiOut = () => { }
 
 function Tray({ s, multi, setMulti }) {
-  const b = s.basket
+  const b = s.basket, heap = useRef(), can = s.peers.length > 0, seenThrow = s.set.hintThrow | 0, teach = b.n > 0 && can && seenThrow < 3
+  useEffect(() => { if (!teach) return; const t = setTimeout(() => ask('set', { k: 'hintThrow', v: seenThrow + 1 }, true), 6000); return () => clearTimeout(t) }, [teach])
   if (!b.n) return html`<button class="b p w" onClick=${choose}><${I} n="plus"/>اختار اللي هتبعته</button>`
-  return html`<div class="tray"><button class="heap" onClick=${() => open_('basket')} aria-label="اللي اخترته">${b.items.slice(0, 3).map(x => html`<${Th} key=${x.i} x=${x}/>`)}</button>
+  const lift = e => {
+    if (!stage || !can) return
+    let f
+    track(e, { start: () => {
+      if (!stage) return false
+      const g = heap.current.cloneNode(true); g.className = 'ghost'; document.body.append(g); feel(0); heap.current.classList.add('away')
+      f = stage.toss(g, () => { const r = heap.current && heap.current.getBoundingClientRect(); return r && [r.left + r.width / 2, r.top + r.height / 2] }, id => { if (seenThrow < 9) ask('set', { k: 'hintThrow', v: 9 }, true); sendTo([id]) })
+    }, move: (x, y, e, v) => f.to(e.clientX, e.clientY - 14, v[0]), end: (x, y, v, off) => { if (heap.current) heap.current.classList.remove('away'); off ? f.let(0, 0) : f.let(v[0], v[1]) } })
+  }
+  return html`<div class=${'tray' + (can ? ' can' : '')} onPointerDown=${e => !e.target.closest('.icon') && lift(e)}><button class=${'heap' + (teach ? ' teach' : '')} ref=${heap} onClick=${() => open_('basket')} aria-label="اللي اخترته">${b.items.slice(0, 3).map(x => html`<${Th} key=${x.i} x=${x}/>`)}</button>
     <button class="t" onClick=${() => open_('basket')}><b>${thingsOf(b.n)}</b><small><bdi>${sizeOf(b.bytes)}</bdi>${b.counting ? ' وبعدّ الباقي' : b.files > b.n ? html`، <span style="white-space:nowrap">${filesOf(b.files)}</span>` : ''}</small></button>
     <button class="icon" aria-label="زوّد" onClick=${choose}><${I} n="plus"/></button><button class="icon" aria-label="فضّي الاختيار" onClick=${() => ask('empty')}><${I} n="x"/></button></div>
     ${multi ? html`<div class="pair"><button class="b" onClick=${() => setMulti(null)}>رجوع</button><button class="b p" style="flex:1" disabled=${!multi.length} onClick=${() => sendTo(multi)}>${multi.length > 1 ? `ابعت لـ ${many(multi.length, '', 'جهازين', 'أجهزة', 'جهاز')}` : 'ابعت'}</button></div>`
-      : s.peers.length ? html`<div class="sub" style="text-align:center">دوس على الجهاز اللي هتبعتله${s.peers.length > 1 ? html`، أو <button style="text-decoration:underline;text-underline-offset:4px;color:var(--silver)" onClick=${() => setMulti([])}>اختار كذا جهاز</button>` : ''}</div>`
+      : can ? html`<div class="sub" style="text-align:center">ارميها على الجهاز، أو دوس عليه${s.peers.length > 1 ? html`، أو <button style="text-decoration:underline;text-underline-offset:4px;color:var(--silver)" onClick=${() => setMulti([])}>اختار كذا جهاز</button>` : ''}</div>`
         : html`<div class="pair"><button class="b s" onClick=${() => open_('meet')}><${I} n="qr"/>وصّل بكود</button><button class="b s" onClick=${() => open_('web', { go: 1 })}><${I} n="web"/>من المتصفح</button></div>`}`
 }
 
@@ -252,9 +253,10 @@ function Job({ j, s }) {
   const st = { scan: j.out ? 'بجهّز القايمة' : 'بستلم القايمة', ask: j.out ? 'مستني موافقة الطرف التاني' : 'مستنيك', pause: 'واقف مؤقتًا', lost: 'الاتصال اتقطع. بحاول أرجّعه وهكمّل من نفس المكان', end: 'بخلّص اللمسات الأخيرة', done: j.out ? 'اتبعت' : 'وصل', fail: WHY[j.why] || WHY.error, held: j.why === 'space' ? 'المساحة خلصت' : WHY[j.why] || '', stop: WHY[j.why] || 'وقف', no: WHY.user }[j.state]
   const pl = j.places || []
   const took = j.ended && j.began ? (j.ended - j.began) / 1000 : 0
-  return html`<article class="card job"><div class="top"><span class="th"><${I} n=${j.text != null ? 'txt' : j.files === 1 && !j.dirs ? 'file' : 'dir'}/></span>
+  const fresh = j.state === 'done' && Date.now() - j.ended < 4000
+  return html`<article class=${'card job' + (fresh ? ' fresh' : '')}><div class="top"><span class="th"><${I} n=${fresh ? 'ok' : j.text != null ? 'txt' : j.files === 1 && !j.dirs ? 'file' : 'dir'}/></span>
     <div class="t"><h3 class="name"><bdi>${nm(name || '…')}</bdi>${more > 0 && html`<span>و${thingsOf(more)} معاه</span>`}</h3><div class="sub">${j.out ? 'لـ' : 'من'} <bdi>${j.pn || (j.peer === 'web' ? 'متصفح' : 'جهاز')}</bdi>${!on && j.ended ? '، ' + whenOf(j.ended) : ''}</div></div>
-    ${!on && j.state !== 'held' && html`<button class="icon" aria-label="شيله من القايمة" onClick=${() => ask('forget-job', { id: j.id })}><${I} n="x"/></button>`}</div>
+    ${!on && j.state !== 'held' && html`<button class="icon" aria-label="شيله من القايمة" onClick=${() => forget(j)}><${I} n="x"/></button>`}</div>
     ${on && j.text == null && html`<div class=${'bar' + (['scan', 'ask', 'end', 'lost'].includes(j.state) ? ' wait' : '')}><i style=${['scan', 'ask', 'end', 'lost'].includes(j.state) ? '' : `width:${f * 100}%`}></i></div>`}
     ${j.state === 'run' ? html`<div class="facts"><span class="v"><bdi>${rateOf(j.speed)}</bdi></span><span><bdi>${sizeOf(j.done)}</bdi> من <bdi>${sizeOf(j.bytes)}</bdi></span>${eta > 0 && html`<span>باقي ${timeOf(eta)}</span>`}</div>`
       : html`<div class="facts" style=${on ? '' : 'margin-top:12px'}><span>${st}</span>${j.state === 'ask' && j.out && !j.ver && j.sas && html`<span>الرقم اللي لازم يظهر عنده: <b class="ltr" style="color:var(--white);font-size:17px;letter-spacing:.1em">${j.sas}</b></span>`}
@@ -289,10 +291,14 @@ function Acts({ j, s, pl }) {
 const copy = async t => { if (S.can.copy) await ask('copy', { text: t }); else try { await navigator.clipboard.writeText(t) } catch (e) { return say(WHY.error) } say('اتنسخ') }
 
 function Moves({ s }) {
-  const on = s.jobs.filter(j => live(j) && !(j.state === 'ask' && !j.out) && !(j.state === 'scan' && !j.out) || j.state === 'held'), off = [...s.jobs.filter(j => !live(j) && j.state !== 'held'), ...s.past].sort((a, b) => b.ended - a.ended)
+  const on = s.jobs.filter(j => live(j) && !(j.state === 'ask' && !j.out) && !(j.state === 'scan' && !j.out) || j.state === 'held').filter(j => !gone.has(j.id)), off = [...s.jobs.filter(j => !live(j) && j.state !== 'held'), ...s.past].filter(j => !gone.has(j.id)).sort((a, b) => b.ended - a.ended)
+  const taught = s.set.hintSwipe | 0, teach = taught < 2 && on.length + off.length > 0
+  useEffect(() => { if (!teach) return; const t = setTimeout(() => ask('set', { k: 'hintSwipe', v: taught + 1 }, true), 7000); return () => clearTimeout(t) }, [teach])
   if (!on.length && !off.length) return html`<div class="page"><div class="none"><${I} n="move"/><p>كل حاجة تبعتها أو تستلمها هتلاقيها هنا، ومعاها سرعتها ومكانها.</p></div></div>`
-  return html`<div class="page">${on.map(j => html`<${Job} key=${j.id} j=${j} s=${s}/>`)}
-    ${off.length > 0 && html`<div class="lab"><span>اللي فات</span><button class="b q s" onClick=${() => ask('forget-past')}>امسح القايمة</button></div>`}${off.slice(0, 80).map(j => html`<${Job} key=${j.id} j=${j} s=${s}/>`)}</div>`
+  const all = () => { const l = off.map(j => j.id); later(l, 'القايمة اتمسحت. الملفات زي ما هي في مكانها.', async () => { const n = S.jobs.filter(j => !live(j) && j.state !== 'held' && !l.includes(j.id)).length; if (!n) await ask('forget-past', {}, true); else for (const id of l) await ask('forget-job', { id }, true) }) }
+  const card = (j, i) => j.state === 'end' ? html`<${Job} key=${j.id} j=${j} s=${s}/>` : html`<${Swipe} key=${j.id} peek=${teach && !i} n=${live(j) || j.state === 'held' ? 'stop' : 'x'} t=${live(j) || j.state === 'held' ? 'وقّف' : 'شيله من القايمة'} act=${() => { if (taught < 9) ask('set', { k: 'hintSwipe', v: 9 }, true); live(j) || j.state === 'held' ? stopIt(j) : forget(j) }}><${Job} j=${j} s=${s}/></${Swipe}>`
+  return html`<div class="page">${teach && html`<div class="sub hint">اسحب الكارت لأي ناحية عشان توقف النقل أو تشيله من القايمة.</div>`}${on.map(card)}
+    ${off.length > 0 && html`<div class="lab"><span>اللي فات</span><button class="b q s" onClick=${all}>امسح القايمة</button></div>`}${off.slice(0, 80).map((j, i) => card(j, i + on.length))}</div>`
 }
 
 // ---- someone wants to send
@@ -520,6 +526,7 @@ function Settings({ s }) {
       ${c.tray && row('down', 'يفضل شغال لما أقفل الشباك', 'هتلاقيه جنب الساعة وبيستلم', html`<${Sw} on=${!!st.tray} label="يفضل شغال" set=${v => set('tray', v)}/>`)}
       ${c.autorun && row('play', 'يفتح مع ويندوز', '', html`<${Sw} on=${s.autorun} label="يفتح مع ويندوز" set=${v => ask('autorun', { on: v })}/>`)}</div>`}
     ${s.known.length > 0 && html`<div class="lab">أجهزة موثوقة</div><div class="card list">${s.known.map(k => html`<div class="row"><${I} n=${devIcon(k.type)}/><div class="t"><b><bdi>${k.name}</bdi></b></div><button class="b s" onClick=${() => ask('trust', { id: k.id, on: false })}>الغي الثقة</button></div>`)}</div>`}
+    <div class="lab">الشكل</div><div class="card list">${row('move', s.me.type === 'phone' ? 'حركة واهتزاز' : 'حركة', s.calm || still.matches ? 'الحركة مقفولة من إعدادات الجهاز نفسه' : 'البومة والملفات بتتحرك وقت النقل', html`<${Sw} on=${st.lively !== false} label="حركة" set=${v => set('lively', v)}/>`)}</div>
     <div class="lab">أجهزة من غير التطبيق</div><div class="card list">${row('share', 'ابعت OWLSHARE لجهاز تاني', 'ينزّله منك من غير نت', nx, () => open_('give'))}${row('web', 'من المتصفح', 'آيفون أو أي جهاز، ينزّل ويبعت من صفحة', nx, () => open_('web'))}</div>
     <div class="card" style="text-align:center;padding:26px 16px 22px"><img src="owl.svg" width="84" height="84" alt=""/><div class="word" style="font-size:24px"><b>OWL</b><i>SHARE</i></div><div class="sub ltr">${s.me.ver}</div><img src="by.png" width="124" alt="by OWLEMAR" style="margin:16px auto 10px;display:block"/><div class="sub ltr">© 2026 OWLEMAR</div><div class="sub ltr">Mohamed Atef Emara</div></div></div>`
 }
@@ -538,7 +545,7 @@ function Save({ s }) {
 // ---- things dropped from the desktop
 
 async function dropped(e, to) {
-  e.preventDefault(); setDrag(false)
+  e.preventDefault(); setDrag(false); if (stage) stage.hover()
   const fs = [...(e.dataTransfer.files || [])], t = e.dataTransfer.getData('text/plain')
   if (!fs.length && t) return open_('text', { to })
   if (window.chrome && chrome.webview && chrome.webview.postMessageWithAdditionalObjects) { const id = ++calls; const p = new Promise(f => waiting.set(id, f)); chrome.webview.postMessageWithAdditionalObjects('drop:' + id, fs); const r = await p; if (r.ok && to) sendTo([to]); return }
@@ -565,12 +572,21 @@ function Root() {
   useEffect(() => { if (!s) return; const x = document.getElementById('splash'), t = setTimeout(() => x.classList.add('gone'), Math.max(0, 1500 - performance.now())); return () => clearTimeout(t) }, [!s])
   useEffect(() => {
     let n = 0
-    const a = e => { e.preventDefault(); n++; setD(true) }, b = () => { if (--n <= 0) { n = 0; setD(false) } }, c = e => e.preventDefault(), d = e => { n = 0; dropped(e) }
+    const a = e => { e.preventDefault(); n++; setD(true) }, b = () => { if (--n <= 0) { n = 0; setD(false); if (stage) stage.hover() } }, c = e => { e.preventDefault(); if (stage) stage.hover(e.clientX, e.clientY) }, d = e => { n = 0; dropped(e, stage && stage.under(e.clientX, e.clientY) || undefined) }
     addEventListener('dragenter', a); addEventListener('dragleave', b); addEventListener('dragover', c); addEventListener('drop', d)
     const k = e => { if (e.key === 'Escape') owl.up() }, p = e => { if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; const t = e.clipboardData && e.clipboardData.getData('text'); if (t && !sheets.length) open_('text') }
     addEventListener('keydown', k); addEventListener('paste', p)
     return () => { removeEventListener('dragenter', a); removeEventListener('dragleave', b); removeEventListener('dragover', c); removeEventListener('drop', d); removeEventListener('keydown', k); removeEventListener('paste', p) }
   }, [])
+  useEffect(() => {
+    if (!s) return
+    document.documentElement.classList.toggle('calm', !lively())
+    for (const [k, j] of changes(s)) {
+      if (stage) stage.event(k, j)
+      feel(k === 'done' ? 2 : k === 'bad' ? 3 : 0)
+      if (k === 'done') { const me = landed = { t: j.out ? 'اتبعت' : 'وصل', k: j.id }; setTimeout(() => { if (landed === me) { landed = null; redraw() } }, 2600); redraw() }
+    }
+  }, [s])
   if (!s) return null
   if (multi && !s.basket.n) setTimeout(() => setMulti(null))
   const offers = s.jobs.filter(j => !j.out && j.state === 'ask'), busy = s.jobs.filter(j => live(j) && j.state !== 'ask' || j.state === 'held').length
@@ -585,8 +601,8 @@ function Root() {
       : html`<main>${tab === 'home' ? html`${sky}${dock}` : tab === 'moves' ? html`<${Moves} s=${s}/>` : html`<${Settings} s=${s}/>`}</main>${nav}`}
     ${Sh && html`<${Sh} key=${sheets.length + sh.n} s=${s} p=${sh.p}/>`}
     ${offers[0] && html`<${Offer} key=${offers[0].id} j=${offers[0]} s=${s}/>`}
-    ${drag && html`<div class="drop">ارميها هنا</div>`}
-    ${note && html`<div class="toast" role="status" key=${noteAt} onClick=${() => { note = ''; redraw() }}>${note}</div>`}</div>`
+    ${drag && html`<div class="drop"><span>${s.peers.length ? 'ارميها على الجهاز اللي عايزه' : 'ارميها هنا'}</span></div>`}
+    ${note && html`<div class="toast" role="status" key=${noteAt} onClick=${() => { note = ''; redraw() }}>${note}${noteBack && html`<button onClick=${e => { e.stopPropagation(); noteBack() }}>تراجع</button>`}</div>`}</div>`
 }
 
 // The lattice of the family's opening picture.
@@ -595,7 +611,5 @@ function Root() {
 
 // A WebView that was never updated leaves no space between things in a row.
 { const x = document.createElement('div'); x.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:9px;visibility:hidden'; x.innerHTML = '<i></i><i></i>'; document.body.append(x); if (x.offsetHeight < 9) document.documentElement.classList.add('old'); x.remove() }
-// The owl blinks now and then; between blinks nothing is drawn for it.
-setInterval(() => { if (document.hidden) return; const c = document.documentElement.classList; c.add('blink'); setTimeout(() => c.remove('blink'), 300) }, 5400)
 render(html`<${Root}/>`, document.getElementById('app'))
 if (window.Owl) window.Owl.ready()

@@ -71,6 +71,7 @@ final class Phone implements App.Host {
         s.set("can", Json.obj().set("direct", c.radio.direct()).set("camera", cam ? "ask" : false).set("apps", true).set("tether", true).set("install", true).set("shareOut", true).set("copy", true).set("paste", true)
                 .set("lift", Build.VERSION.SDK_INT >= 29).set("shareApp", true).set("bg", true));
         s.set("perm", Json.obj().set("files", c.files() ? "yes" : "no").set("near", c.near() ? "yes" : "no").set("save", Build.VERSION.SDK_INT >= 30 || c.files() ? "yes" : "no"));
+        s.set("calm", android.provider.Settings.Global.getFloat(c.getContentResolver(), "animator_duration_scale", 1f) == 0f);
         s.set("roots", roots());
         s.set("wifi", Json.obj().set("band", c.radio.band()));
     }

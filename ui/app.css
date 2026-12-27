@@ -40,25 +40,24 @@ nav button.on:before{content:"";position:absolute;top:-1px;width:44px;height:2px
 nav .dot{position:absolute;top:6px;right:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:var(--white);color:var(--ink);font-size:11px;font-weight:600;line-height:17px;text-align:center;padding:0 4px}
 
 /* the sky: the owl and who is near */
-.sky{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:manipulation}
+.sky{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none}
 .sky canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .where{position:absolute;top:2px;left:0;right:0;text-align:center;color:var(--grey);font-size:13.5px;padding:0 24px;z-index:2}
 .where button{color:var(--silver);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--lead);padding:4px}
-.owl{position:absolute;width:128px;height:128px;transform:translate(-50%,-50%);z-index:2}
+.owl{position:absolute;top:0;left:0;width:128px;height:128px;z-index:2;padding:0;transform-origin:50% 80%}
 .owl svg{width:100%;height:100%;overflow:visible}
-.owl .eye{transition:transform .35s var(--ease)}
-.owl .lid{transform-box:fill-box;transform-origin:center}
-.blink .lid{animation:blink .27s}
-@keyframes blink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.08)}}
+.owl .brow{transform-origin:54px 33.5px}
+.owl .eye{transform-box:fill-box;transform-origin:center}
 .rate{position:absolute;transform:translate(-50%,0);text-align:center;z-index:2;font-weight:600;font-size:22px;line-height:1.15;white-space:nowrap}
+.rate.end{font-size:18px;display:flex;align-items:center;gap:7px;animation:land 2.6s both}
+.rate.end svg.i{width:20px;height:20px;stroke-width:2.6}
+@keyframes land{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
 .rate small{display:block;font-weight:400;font-size:12.5px;color:var(--grey)}
-.dev{position:absolute;transform:translate(-50%,-50%);width:104px;display:flex;flex-direction:column;align-items:center;gap:5px;z-index:3;transition:left .6s var(--ease),top .6s var(--ease),opacity .3s;animation:pop .45s var(--ease)}
-@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}}
-.dev .ring{width:62px;height:62px;border-radius:50%;background:var(--raised);border:1.6px solid var(--lead);display:grid;place-items:center;position:relative;transition:transform .18s,border-color .18s,background .18s}
+.dev{position:absolute;width:104px;display:flex;flex-direction:column;align-items:center;gap:5px;z-index:3;touch-action:none;transform-origin:50% 31px;will-change:transform}
+.dev .ring{width:62px;height:62px;border-radius:50%;background:var(--raised);border:1.6px solid var(--lead);display:grid;place-items:center;position:relative;transition:border-color .18s,background .18s,color .18s}
 .dev .ring svg.i{width:26px;height:26px}
-.dev:hover .ring,.dev.over .ring{border-color:var(--white);transform:scale(1.06)}
-.dev.over .ring{background:var(--white);color:var(--ink);transform:scale(1.18)}
-.dev:active .ring{transform:scale(.94)}
+.dev:hover .ring{border-color:var(--white)}
+.dev.over .ring{border-color:var(--white);background:var(--white);color:var(--ink)}
 .dev.ready .ring{border-color:var(--silver);box-shadow:0 0 0 0 rgba(233,235,238,.35);animation:call 1.8s infinite}
 @keyframes call{to{box-shadow:0 0 0 16px rgba(233,235,238,0)}}
 .dev .arc{position:absolute;top:-7px;right:-7px;bottom:-7px;left:-7px;transform:rotate(-90deg);width:auto;height:auto}
@@ -87,6 +86,12 @@ nav .dot{position:absolute;top:6px;right:calc(50% + 8px);min-width:17px;height:1
 .tray .t{flex:1;min-width:0;text-align:start}
 .tray b{display:block;font-weight:600}
 .tray small{color:var(--grey);font-size:13px}
+.tray.can .heap,.tray.can .t{touch-action:none;cursor:grab}
+.heap.away{opacity:.25}
+.heap.teach{animation:toss 1.5s .7s 2 var(--ease)}
+@keyframes toss{0%,100%{transform:none}35%{transform:translateY(-46px) rotate(-9deg) scale(1.08)}55%{transform:translateY(-40px) rotate(6deg) scale(1.05)}}
+.ghost{position:fixed;top:0;left:0;z-index:60;display:flex;padding:0 10px 0 0;pointer-events:none;will-change:transform;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.ghost .th{margin-right:-14px;border:2px solid var(--lead)}
 .heap{display:flex;padding-inline-start:10px}
 .heap .th{margin-inline-start:-14px;border:2px solid var(--card)}
 .th{width:44px;height:44px;border-radius:12px;background:var(--raised);display:grid;place-items:center;overflow:hidden;color:var(--silver);flex:none}
@@ -129,13 +134,34 @@ h2{font-weight:600;font-size:18px}
 .none{margin:auto;text-align:center;color:var(--grey);padding:40px 30px;max-width:340px}
 .none svg.i{width:44px;height:44px;stroke-width:1.2;color:var(--lead);margin-bottom:10px}
 
+/* a card pushed aside */
+.swipe{position:relative;animation:rise .32s var(--ease) both}
+.swipe>.under{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:18px;background:var(--raised);display:none;align-items:center;justify-content:space-between;padding:0 22px;color:var(--grey);font-weight:600;font-size:14px;transition:background .15s,color .15s}
+.swipe.on>.under,.swipe.peek>.under{display:flex}
+.swipe>.under span{display:flex;flex-direction:column;align-items:center;transition:transform .15s}
+.swipe.far>.under{background:var(--silver);color:var(--ink)}
+.swipe.far>.under span{transform:scale(1.14)}
+.swipe>.over{touch-action:pan-y;transition:transform .22s var(--ease);position:relative}
+.swipe.peek>.over{animation:peek 1.5s 1s 2 var(--ease)}
+@keyframes peek{0%,100%{transform:none}40%,60%{transform:translateX(96px)}}
+.hint{text-align:center;padding:2px 10px}
+.job.fresh .th{background:var(--white);color:var(--ink);animation:good .6s var(--ease)}
+.job.fresh .th path{stroke-dasharray:24;animation:tick .55s .12s both var(--ease)}
+@keyframes good{0%{transform:scale(.5)}60%{transform:scale(1.18)}}
+@keyframes tick{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.bar:not(.wait) i{overflow:hidden}
+.bar:not(.wait) i:after{content:"";position:absolute;top:0;bottom:0;width:70px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);animation:sheen 1.7s linear infinite}
+@keyframes sheen{from{right:-70px}to{right:100%}}
+
 /* sheets */
 .veil{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(6,7,8,.66);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
 .sheet{background:var(--bg);border-radius:26px 26px 0 0;width:100%;max-width:560px;max-height:calc(94% - var(--safe-t));display:flex;flex-direction:column;animation:up .32s var(--ease);border-top:1px solid var(--raised)}
 .sheet.full{height:calc(97% - var(--safe-t))}
 @keyframes up{from{transform:translateY(40px);opacity:.3}}
-.sheet>header{padding:14px 20px 8px;min-height:0}
+.sheet{transition:transform .2s var(--ease)}
+.sheet>header{padding:18px 20px 8px;min-height:0;position:relative;touch-action:none}
+.sheet>header:before{content:"";position:absolute;top:8px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--lead)}
 .sheet>header h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .body{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px calc(22px + var(--safe-b));display:flex;flex-direction:column;gap:14px;min-height:0}
 .foot{padding:12px 20px calc(16px + var(--safe-b));border-top:1px solid var(--card)}
@@ -173,7 +199,8 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
 .crumbs button{padding:6px 7px;border-radius:8px}
 .crumbs button:last-child{color:var(--white)}
 .toast{position:fixed;left:16px;right:16px;top:calc(62px + var(--safe-t, 0px));max-width:460px;margin:0 auto;background:var(--silver);color:var(--ink);border-radius:16px;padding:13px 18px;z-index:60;font-weight:500;animation:rise .25s var(--ease);line-height:1.5}
-.drop{position:fixed;top:12px;right:12px;bottom:12px;left:12px;border:2.5px dashed var(--silver);border-radius:26px;background:rgba(14,15,17,.82);z-index:50;display:grid;place-items:center;font-size:22px;font-weight:600;pointer-events:none}
+.drop{position:fixed;top:10px;right:10px;bottom:10px;left:10px;border:2.5px dashed var(--silver);border-radius:22px;z-index:50;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;animation:fade .2s}
+.drop span{background:var(--silver);color:var(--ink);font-weight:600;border-radius:14px;padding:10px 20px;margin-bottom:22px}
 .busy{display:flex;align-items:center;gap:12px;justify-content:center;color:var(--silver);padding:8px}
 .spin{width:20px;height:20px;border-radius:50%;border:2.4px solid var(--lead);border-top-color:var(--white);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(1turn)}}
@@ -190,7 +217,8 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
  .veil{align-items:center}
  .sheet{border-radius:26px;border:1px solid var(--raised);max-height:90%}
  .sheet.full{height:86%}
- .toast{top:58px}
+ .sheet>header:before{display:none}
+ .toast{top:auto;bottom:26px;left:calc(min(38.8vw,430px) + 24px);right:24px}
  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--raised);border-radius:5px;border:2px solid var(--bg)}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
@@ -203,3 +231,7 @@ h3.name{display:flex;gap:6px;min-width:0}h3.name bdi{overflow:hidden;text-overfl
 .old .pair{margin:-5px}.old .pair>*{margin:5px}.old .facts>*{margin-left:16px}.old .acts>*{margin:0 0 6px 8px}
 .old nav button>*+*{margin-top:3px}.old .dev>*+*{margin-top:5px}.old .dock>*+*{margin-top:10px}.old .page>*+*{margin-top:12px}.old .body>*+*{margin-top:14px}
 .old h3.name bdi{text-overflow:clip;padding-left:4px}
+.toast button{margin-right:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;color:var(--ink);padding:4px 6px}
+.calm *,.calm *:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
+.calm .rate.end{animation:none!important}
+.weak .bar i:after,.weak .dev.ready .ring{animation:none!important}

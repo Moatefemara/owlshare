@@ -4,75 +4,14 @@ import { execFileSync, spawn, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-const [, , APK, OUT, SECOND] = process.argv, PKG = 'com.owlshare.app'
+import { Phone, Laptop, check, tally, sleep, until, job, settled, hash, tree, droidTree, same, diff, blob, PKG } from './phone-kit.mjs'
+const [, , APK, OUT, SECOND] = process.argv
 fs.mkdirSync(OUT, { recursive: true })
-const sleep = ms => new Promise(f => setTimeout(f, ms))
-let bad = 0
-const check = (n, v, ...m) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, ...m) }
-const until = async (f, secs, what) => { const t = Date.now(); for (;;) { let v; try { v = await f() } catch { } if (v) return v; if (Date.now() - t > secs * 1000) throw new Error('waited for ' + what); await sleep(200) } }
-
-class Phone {
-  constructor(serial, port, view) { this.s = serial; this.port = port; this.view = view; this.n = 0 }
-  adb(...a) { return execFileSync('adb', ['-s', this.s, ...a], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }) }
-  sh(c) { return this.adb('shell', c) }
-  sdk() { return this._sdk ??= +this.sh('getprop ro.build.version.sdk') }
-  start() { this.sh(`am start -W -n ${PKG}/.Main`) }
-  async look() {
-    const pid = await until(() => this.sh('pidof ' + PKG).trim(), 20, 'process')
-    await until(() => this.sh('cat /proc/net/unix').includes('webview_devtools_remote_' + pid), 40, 'pages')
-    this.adb('forward', 'tcp:' + this.view, 'localabstract:webview_devtools_remote_' + pid)
-    const p = await until(async () => (await (await fetch(`http://127.0.0.1:${this.view}/json`)).json()).find(x => x.url.includes('owl.local')), 40, 'page')
-    this.ws = new WebSocket(p.webSocketDebuggerUrl); this.wait = new Map()
-    this.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && this.wait.has(m.id)) { this.wait.get(m.id)(m); this.wait.delete(m.id) } else if (m.method === 'Runtime.exceptionThrown') { bad++; console.log('PAGE ERROR', JSON.stringify(m.params).slice(0, 500)) } }
-    await new Promise((a, b) => { this.ws.onopen = a; this.ws.onerror = b })
-    await this.cdp('Runtime.enable')
-    await until(() => this.ev('!!S'), 40, 'first picture')
-  }
-  cdp(method, params = {}) { return new Promise((f, no) => { const id = ++this.n, t = setTimeout(() => no(new Error('the page did not answer: ' + JSON.stringify(params).slice(0, 160))), 45000); this.wait.set(id, x => { clearTimeout(t); f(x) }); this.ws.send(JSON.stringify({ id, method, params })) }) }
-  async ev(x) { const r = await this.cdp('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
-  async api(w, a = {}) { const r = await this.ev(`raw(${JSON.stringify(w)},${JSON.stringify(a)})`); if (!r.ok) throw new Error(w + ' ' + r.why); return r.v }
-  state() { return this.ev('S') }
-  tap(sel, i = 0) { return this.ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})][${i}];if(!e)throw new Error('no '+${JSON.stringify(sel)});e.click()})()`) }
-  tapText(t) { return this.ev(`(()=>{const e=[...document.querySelectorAll('button')].filter(x=>x.innerText.includes(${JSON.stringify(t)})).pop();if(!e)throw new Error('no '+${JSON.stringify(t)});e.click()})()`) }
-  async shot(n) { await sleep(700); fs.writeFileSync(path.join(OUT, n + '.png'), execFileSync('adb', ['-s', this.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })) }
-  /** Presses something on the screen itself, whoever owns it. */
-  async press(text, secs = 15) {
-    const [, x] = await until(() => { this.sh('uiautomator dump /sdcard/w.xml >/dev/null 2>&1'); const m = this.sh('cat /sdcard/w.xml').match(new RegExp(`(?:text|content-desc)="${text}"[^>]*?bounds="([^"]+)"`, 'i')); return m && [0, m[1]] }, secs, text)
-    const [a, b, c, d] = x.match(/\d+/g).map(Number); this.sh(`input tap ${(a + c) >> 1} ${(b + d) >> 1}`)
-  }
-}
-
-class Laptop {
-  constructor(dir, name) { this.dir = dir; this.name = name }
-  async start() {
-    fs.mkdirSync(this.dir, { recursive: true })
-    this.p = spawn('build/owlshare-linux', [], { env: { ...process.env, OWL_HOME: this.dir, OWL_NAME: this.name, OWL_WINDOWS: '1' }, stdio: ['ignore', 'pipe', 'inherit'] })
-    let o = ''; this.p.stdout.on('data', d => o += d)
-    const m = await until(() => o.match(/SCREEN (\S+)#k=(\w+)/), 15, 'laptop'); this.url = m[1]; this.key = m[2]
-  }
-  async api(w, a = {}) { const r = await (await fetch(this.url + 'api/' + w, { method: 'POST', headers: { 'x-owl': this.key }, body: JSON.stringify(a) })).json(); if (!r.ok) throw new Error(w + ' ' + r.why); return r.v }
-  state() { return this.api('state') }
-}
-
-const job = async (who, f) => (await who.state()).jobs.find(f)
-const settled = (who, id, secs) => until(async () => { const j = await job(who, x => x.id === id); return j && ['done', 'fail', 'no', 'stop', 'held'].includes(j.state) && j }, secs, 'the end of a transfer')
-const hash = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')
-function tree(d) { const o = {}; const w = (p, r) => { for (const x of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, x.name), k = r + x.name; if (x.isDirectory()) { o[k + '/'] = 'dir'; w(q, k + '/') } else o[k] = hash(q) } }; w(d, ''); return o }
-function droidTree(ph, d) {
-  const o = {}, q = `'${d}'`
-  for (const l of ph.sh(`cd ${q} && find . -mindepth 1 -type d`).split('\n')) if (l.trim()) o[l.trim().slice(2) + '/'] = 'dir'
-  for (const l of ph.sh(`cd ${q} && find . -type f -print0 | xargs -0 sha256sum`).split('\n')) { const m = l.match(/^\\?(\w{64}) [ *]\.\/(.*)$/); if (m) o[m[2]] = m[1] }
-  return o
-}
-const same = (a, b) => { const x = Object.keys(a), y = Object.keys(b); return x.length === y.length && x.every(k => a[k] === b[k]) }
-const diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => a[k] !== b[k]).slice(0, 6)
-const blob = (p, n) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, crypto.randomBytes(n)) }
-
 async function main() {
   const T = fs.mkdtempSync('/tmp/owl-'), SRC = T + '/مشروع الفيلا'
   for (let i = 0; i < 600; i++) blob(`${SRC}/لوحات الموقع/لوحة ${i}.dwg`, 3000 + i * 7)
   blob(SRC + '/اللوحات/الدور الأول.dwg', 90e6); blob(SRC + '/اللوحات/الواجهة.pdf', 4 << 20); blob(SRC + '/فاضي.txt', 0); blob(SRC + '/بايت.bin', 1); fs.mkdirSync(SRC + '/فولدر فاضي/جواه فاضي', { recursive: true })
-  const ph = new Phone(execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1], 47850, 9222), sdk = ph.sdk()
+  const ph = new Phone(execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1], 47850, 9222, OUT), sdk = ph.sdk()
   console.log('Android', ph.sh('getprop ro.build.version.release').trim(), 'sdk', sdk, 'webview', (ph.sh('dumpsys webviewupdate').match(/Current WebView package.*?: (.*)/) || [])[1])
   ph.sh('settings put global owlshare_look 1; settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; svc power stayon true; wm dismiss-keyguard'); ph.sh('settings put global device_name "موبايل محمد"')
   try { ph.adb('uninstall', PKG) } catch { }
@@ -168,7 +107,7 @@ async function main() {
   await ph.api('direct', { on: true }); const d = await until(async () => { const d = (await ph.state()).direct; return d.state !== 'start' && d.state !== 'off' && d }, 90, 'the direct link').catch(e => ({ state: e.message })); console.log('direct link here:', JSON.stringify(d)); check('a direct link stands or says why not', d.state === 'on' && d.ssid || d.state === 'fail' && d.why); await ph.tap('header .icon', 0); await ph.shot('17-direct'); await ph.ev('shut()'); await ph.api('direct', { on: false })
 
   if (SECOND) {
-    const p2 = new Phone(SECOND, 47860, 9223); p2.sh('settings put global owlshare_look 1; settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; svc power stayon true; wm dismiss-keyguard'); try { p2.adb('uninstall', PKG) } catch { }
+    const p2 = new Phone(SECOND, 47860, 9223, OUT); p2.sh('settings put global owlshare_look 1; settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; svc power stayon true; wm dismiss-keyguard'); try { p2.adb('uninstall', PKG) } catch { }
     p2.adb('install', APK); p2.sh(`settings put global device_name "موبايل سارة"; pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); p2.start(); await p2.look(); await sleep(1500); p2.adb('forward', 'tcp:47860', 'tcp:47800')
     await ph.tap('nav button', 0); const i2 = await dial(ph, '10.0.2.2:47860'); check('phone meets phone', !!i2)
     await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا', save + '/Chrome.apk'].filter(x => ph.sh(`ls -d '${x}' 2>/dev/null; true`)) }); await sleep(800); j = (await ph.api('send', { to: [i2] }))[0]
@@ -178,4 +117,4 @@ async function main() {
   const log = ph.adb('logcat', '-d'), mine = log.split('\n').filter(l => /FATAL EXCEPTION|OWLSHARE|AndroidRuntime.*owlshare|StrictMode.*owlshare/.test(l)); check('no crash', !/FATAL EXCEPTION[\s\S]{0,300}com\.owlshare/.test(log), mine.slice(0, 12).join('\n'))
   lap.p.kill()
 }
-main().catch(e => { bad++; console.log('STOPPED', e.message); try { const s = execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1]; fs.writeFileSync(OUT + '/stopped.png', execFileSync('adb', ['-s', s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); fs.writeFileSync(OUT + '/log.txt', execFileSync('adb', ['-s', s, 'logcat', '-d'], { maxBuffer: 1 << 28 })) } catch { } }).then(() => { console.log(bad ? `BAD ${bad}` : 'ALL GOOD'); process.exit(bad ? 1 : 0) })
+main().catch(e => { check('STOPPED', false, e.message); try { const s = execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1]; fs.writeFileSync(OUT + '/stopped.png', execFileSync('adb', ['-s', s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); fs.writeFileSync(OUT + '/log.txt', execFileSync('adb', ['-s', s, 'logcat', '-d'], { maxBuffer: 1 << 28 })) } catch { } }).then(() => { console.log(tally() ? `BAD ${tally()}` : 'ALL GOOD'); process.exit(tally() ? 1 : 0) })
