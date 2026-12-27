@@ -134,6 +134,8 @@ final class Phone implements App.Host {
         Uri u = MediaStore.Files.getContentUri("external");
         if (Build.VERSION.SDK_INT < 29 && type != 1) u = type == 3 ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String sel = Build.VERSION.SDK_INT < 29 && type != 1 ? "_size>0" : "media_type=" + type + " AND _size>0";
+        // Android counts a drawing (dwg, dxf) as a picture that it cannot show.
+        if (type == 1) sel += " AND (mime_type IS NULL OR mime_type NOT LIKE 'image/vnd.d%')";
         Cursor q = null;
         try {
             q = c.getContentResolver().query(u, what, sel, null, type == 2 ? "_display_name COLLATE NOCASE" : "date_modified DESC, _id DESC");

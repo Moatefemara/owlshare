@@ -296,7 +296,7 @@ function Offer({ j, s }) {
   const [always, setAlways] = useState(false)
   const top = j.top || [], more = (j.files || 0) + (j.dirs || 0)
   return html`<div class="veil"><section class="sheet" role="alertdialog" aria-label="طلب استلام"><div class="body" style="padding-top:22px">
-    <div class="job top" style="display:flex;gap:14px;align-items:center"><span class="th" style="width:56px;height:56px;border-radius:50%"><${I} n=${devIcon(j.pt)}/></span><div style="min-width:0"><h2><bdi>${j.pn}</bdi></h2><div class="sub">${j.text != null ? 'باعتلك كلام' : `عايز يبعتلك ${filesOf(j.files)}، `}${j.text == null && html`<bdi>${sizeOf(j.bytes)}</bdi>`}</div></div></div>
+    <div class="job top g14" style="display:flex;gap:14px;align-items:center"><span class="th" style="width:56px;height:56px;border-radius:50%"><${I} n=${devIcon(j.pt)}/></span><div style="min-width:0"><h2><bdi>${j.pn}</bdi></h2><div class="sub">${j.text != null ? 'باعتلك كلام' : `عايز يبعتلك ${filesOf(j.files)}، `}${j.text == null && html`<bdi>${sizeOf(j.bytes)}</bdi>`}</div></div></div>
     ${j.text == null && html`<div class="card list">${top.slice(0, 4).map(x => html`<div class="row" style="min-height:46px"><${I} n=${x.s < 0 ? 'dir' : 'file'}/><div class="t"><b><bdi>${nm(x.n)}</bdi></b></div><small>${x.s < 0 ? 'فولدر' : html`<bdi>${sizeOf(x.s)}</bdi>`}</small></div>`)}${top.length > 4 && html`<div class="row" style="min-height:42px"><small>و${top.length >= 50 ? 'حاجات تانية' : thingsOf(top.length - 4) + ' كمان'}</small></div>`}</div>`}
     ${j.ver ? html`<div class="note"><${I} n="shield"/><span>الجهاز ده معروف ومتأكدين منه.</span></div>` : html`<div class="card" style="text-align:center"><div class="sub">الرقم ده لازم يكون هو نفسه على جهازه</div><div class="big">${j.sas}</div></div>`}
     ${j.problem === 'space' && html`<div class="note"><${I} n="info"/><span>المساحة مش كفاية. فضّي <bdi>${sizeOf(j.need)}</bdi> أو غيّر مكان الحفظ من الإعدادات.</span></div>`}
@@ -355,7 +355,7 @@ function Browse({ s, have, flip }) {
   return html`<div class="crumbs"><button onClick=${() => setAt(null)}>الأماكن</button>${root && html`<button onClick=${() => setAt(root.p)}>${root.n}</button>`}${parts.map((x, i) => html`<button onClick=${() => setAt(root.p + '/' + parts.slice(0, i + 1).join('/'))}><bdi>${x}</bdi></button>`)}</div>
     ${!l ? html`<${Busy} t="بفتح الفولدر..."/>` : !l.length ? html`<div class="none"><${I} n="dir"/><p>الفولدر ده فاضي.</p></div>` : html`<div class="card list">${l.slice(0, n).map(x => {
     const key = 'f:' + x.p, on = have.has(key)
-    return html`<div key=${x.p} class=${'row' + (on ? ' on' : '')}><button style="display:flex;gap:13px;align-items:center;flex:1;min-width:0" onClick=${() => x.d ? setAt(x.p) : flip({ key })}><${Th} x=${{ ...x, key, kind: x.k }}/><div class="t"><b><bdi>${nm(x.n)}</bdi></b><small>${x.d ? 'فولدر' : html`<bdi>${sizeOf(x.s)}</bdi>`}</small></div></button><button class=${'mark' + (on ? ' on' : '')} style="width:30px;height:30px" aria-label=${'اختار ' + x.n} onClick=${() => flip({ key })}><${I} n="ok"/></button></div>`
+    return html`<div key=${x.p} class=${'row' + (on ? ' on' : '')}><button class="g13" style="display:flex;gap:13px;align-items:center;flex:1;min-width:0" onClick=${() => x.d ? setAt(x.p) : flip({ key })}><${Th} x=${{ ...x, key, kind: x.k }}/><div class="t"><b><bdi>${nm(x.n)}</bdi></b><small>${x.d ? 'فولدر' : html`<bdi>${sizeOf(x.s)}</bdi>`}</small></div></button><button class=${'mark' + (on ? ' on' : '')} style="width:30px;height:30px" aria-label=${'اختار ' + x.n} onClick=${() => flip({ key })}><${I} n="ok"/></button></div>`
   })}</div>${l.length > n && html`<button class="b" onClick=${() => setN(n + 400)}>اعرض أكتر</button>`}`}`
 }
 
@@ -588,5 +588,7 @@ function Root() {
 { let p = '', q = ''; for (let i = -4; i < 14; i++) { p += `M${i * 97 - 60} -20l420 330`; q += `M${i * 97 + 330} -20l-420 330` }
   document.querySelector('.lattice').innerHTML = `<defs><clipPath id="lc"><path d="M0 0H1080V62L500 160 0 246z"/></clipPath></defs><g clip-path="url(#lc)" fill="none"><path d="${q}" stroke="#1a1c1f" stroke-width="13" stroke-dasharray="62 26"/><path d="${p}" stroke="#282b2f" stroke-width="15"/><path d="M0 3H1080M0 156H560" stroke="#222528" stroke-width="10"/></g>` }
 
+// A WebView that was never updated leaves no space between things in a row.
+{ const x = document.createElement('div'); x.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:9px;visibility:hidden'; x.innerHTML = '<i></i><i></i>'; document.body.append(x); if (x.offsetHeight < 9) document.documentElement.classList.add('old'); x.remove() }
 render(html`<${Root}/>`, document.getElementById('app'))
 if (window.Owl) window.Owl.ready()

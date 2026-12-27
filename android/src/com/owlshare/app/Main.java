@@ -125,7 +125,7 @@ public final class Main extends Activity {
             if (m.find()) v = Integer.parseInt(m.group(1));
             if (WebView.getCurrentWebViewPackage() != null) pkg = WebView.getCurrentWebViewPackage().packageName;
         } catch (RuntimeException ignored) { }
-        if (v >= 88) return;
+        if (v >= 61) return;
         told = true;
         final String p = pkg;
         new android.app.AlertDialog.Builder(this).setMessage("شكل الشاشات محتاج تحديث «Android System WebView» على الموبايل ده.")
