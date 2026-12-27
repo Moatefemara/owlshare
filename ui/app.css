@@ -44,10 +44,13 @@ nav .dot{position:absolute;top:6px;right:calc(50% + 8px);min-width:17px;height:1
 .sky canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .where{position:absolute;top:2px;left:0;right:0;text-align:center;color:var(--grey);font-size:13.5px;padding:0 24px;z-index:2}
 .where button{color:var(--silver);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--lead);padding:4px}
-.owl{position:absolute;top:0;left:0;width:128px;height:128px;z-index:2;padding:0;transform-origin:50% 80%}
-.owl svg{width:100%;height:100%;overflow:visible}
-.owl .brow{transform-origin:54px 33.5px}
-.owl .eye{transform-box:fill-box;transform-origin:center}
+.owl{position:absolute;top:0;left:0;width:152px;height:152px;z-index:2;padding:0;border-radius:50%;transform-origin:50% 60%}
+.mk{display:block;position:relative;width:100%;height:100%}.mk img{display:block;position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+.mk .eye{position:absolute;left:37.1%;top:37.1%;width:25.8%;height:25.8%;will-change:transform}
+.mk .lids{position:absolute;left:20.1%;top:20.1%;width:59.8%;height:59.8%;border-radius:50%;overflow:hidden}
+.mk .lid{position:absolute;left:-20%;top:-14%;width:140%;height:116%;background:linear-gradient(#2A2D31,#4A4F55 82%,#6B7178);border-bottom:2px solid #C9CDD2;transform:translateY(-100%) rotate(12deg)}
+.mk .low{position:absolute;left:-22%;top:0;width:144%;height:130%;border-radius:50%;background:linear-gradient(#5A6067,#2A2D31 60%);border-top:2px solid #C9CDD2;transform:translateY(100%)}
+.mk .round{will-change:transform}
 .rate{position:absolute;transform:translate(-50%,0);text-align:center;z-index:2;font-weight:600;font-size:22px;line-height:1.15;white-space:nowrap}
 .rate.end{font-size:18px;display:flex;align-items:center;gap:7px;animation:land 2.6s both}
 .rate.end svg.i{width:20px;height:20px;stroke-width:2.6}
@@ -213,7 +216,7 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
  .side{width:430px;border-inline-start:1px solid var(--card);display:flex;flex-direction:column;min-height:0}
  .side .page{padding:14px 18px 20px}
  .side .dock{padding:14px 18px 0}
- .owl{width:168px;height:168px}
+ .owl{width:200px;height:200px}
  .dev{width:124px}.dev b{max-width:124px;font-size:14px}.dev .ring{width:74px;height:74px}.dev .ring svg.i{width:31px;height:31px}
  .veil{align-items:center}
  .sheet{border-radius:26px;border:1px solid var(--raised);max-height:90%}

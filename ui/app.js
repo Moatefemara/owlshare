@@ -81,15 +81,8 @@ const P = {
 const I = ({ n, c }) => html`<svg class=${'i ' + (c || '')} viewBox="0 0 24 24" aria-hidden="true"><path d=${P[n] || P.file} /></svg>`
 const devIcon = t => t === 'laptop' ? 'laptop' : t === 'web' ? 'web' : 'phone'
 
-// The owl of the family. Its eyes, lids and arrows are moved from live.js.
-const Owl = () => html`<svg viewBox="24 20 60 74" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <defs><linearGradient id="ob" x1="54" y1="24" x2="54" y2="86" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4A4F56"/><stop offset="1" stop-color="#24272B"/></linearGradient><clipPath id="oe"><circle cx="42.5" cy="47" r="11"/><circle cx="65.5" cy="47" r="11"/></clipPath></defs>
-  <path d="M30 25 L43 34.5 Q54 31 65 34.5 L78 25 Q82 44 77 59 Q71 75 54 82 Q37 75 31 59 Q26 44 30 25 Z" fill="url(#ob)" stroke="#7C828A" stroke-width="1.6"/>
-  ${[42.5, 65.5].map(x => html`<g><circle cx=${x} cy="47" r="11" fill="#0E0F11"/><g class="eye"><circle cx=${x} cy="47" r="6.4" stroke="#8E949B" stroke-width="1.7"/><circle cx=${x} cy="47" r="2.7" fill="#F4F5F7"/></g></g>`)}
-  <g clip-path="url(#oe)"><g class="lid"><rect x="28" y="4" width="52" height="31" fill="#3A3E44"/><path d="M28 35H80" stroke="#8E949B" stroke-width="1.6"/></g><g class="joy" style="opacity:0">${[42.5, 65.5].map(x => html`<path d=${`M${x - 5.6} 49.6Q${x} 40.4 ${x + 5.6} 49.6`} stroke="#F4F5F7" stroke-width="3"/>`)}</g></g>
-  ${[42.5, 65.5].map(x => html`<circle cx=${x} cy="47" r="11" stroke="#E9EBEE" stroke-width="2.4"/>`)}
-  <path class="brow" d="M31 33.5 L54 44 L77 33.5" stroke="#E9EBEE" stroke-width="2.4"/><path d="M50.6 51 L57.4 51 L54 58.5 Z" fill="#C6CAD0"/>
-  <path class="ar" d="M44.5 65.4 H62.6 M58.6 61.4 L62.8 65.4 L58.6 69.4" stroke="#E9EBEE" stroke-width="2.5"/><path class="ar" d="M61.6 73.2 H47.4 M51.2 69.6 L47.2 73.2 L51.2 76.8" stroke="#B4B9C0" stroke-width="2.5"/></svg>`
+// The mark, in the layers that move: the lattice stays, the gaze wanders, the lids close, the two plates go round.
+const Owl = () => html`<span class="mk" aria-hidden="true"><img src="iris.svg" alt=""/><span class="eye"><img src="pupil.svg" alt=""/></span><span class="lids"><i class="lid"></i><i class="low"></i></span><img class="round" src="blades.svg" alt=""/></span>`
 
 // ---- moving around
 
@@ -167,7 +160,7 @@ function spots(n, w, h, big) {
     l.push([cx + Math.cos(a) * rx * k, cy + y * ry * k])
   }
   // On a short screen the owl makes itself smaller rather than sit on a name.
-  return { cx, cy, l, k: n ? Math.max(.56, Math.min(1, (Math.min(cy - top, 210) - (big ? 84 : 74)) / (big ? 74 : 56))) : 1 }
+  return { cx, cy, l, k: n ? Math.max(.5, Math.min(1, (Math.min(cy - top, 210) - (big ? 84 : 76)) / (big ? 92 : 71))) : 1 }
 }
 
 let stage = null, landed = null
@@ -198,7 +191,7 @@ function Sky({ s, multi, setMulti }) {
     <canvas ref=${cv}></canvas>
     <div class="where"><${Where} s=${s}/></div>
     <button class="owl" ref=${bird} aria-label="دوّر على الأجهزة تاني" onClick=${() => { st.current.ping(); ask('look', { on: true }, true) }}><${Owl}/></button>
-    ${total > 0 ? html`<div class="rate" style=${`left:${G.cx}px;top:${G.cy + (big ? 86 : 64)}px`}><bdi>${rateOf(total)}</bdi></div>` : landed && html`<div class="rate end" key=${landed.k} style=${`left:${G.cx}px;top:${G.cy + (big ? 86 : 64)}px`}><${I} n="ok"/>${landed.t}</div>`}
+    ${total > 0 ? html`<div class="rate" style=${`left:${G.cx}px;top:${G.cy + (big ? 98 : 75) * G.k + 8}px`}><bdi>${rateOf(total)}</bdi></div>` : landed && html`<div class="rate end" key=${landed.k} style=${`left:${G.cx}px;top:${G.cy + (big ? 98 : 75) * G.k + 8}px`}><${I} n="ok"/>${landed.t}</div>`}
     ${sz[0] > 0 && peers.map(p => {
     const j = jobs.find(j => j.peer === p.id), f = j && j.bytes ? j.done / j.bytes : 0
     return html`<button key=${p.id} data-dev=${p.id} class=${'dev' + (ready && !j && p.id !== 'web' ? ' ready' : '')} style="left:0;top:0;opacity:0" onClick=${() => tap(p)} aria-label=${p.name} onPointerDown=${e => st.current.grab(p.id, e)}
@@ -527,7 +520,7 @@ function Settings({ s }) {
       ${c.tray && row('down', 'يفضل شغال لما أقفل الشباك', 'هتلاقيه جنب الساعة وبيستلم', html`<${Sw} on=${!!st.tray} label="يفضل شغال" set=${v => set('tray', v)}/>`)}
       ${c.autorun && row('play', 'يفتح مع ويندوز', '', html`<${Sw} on=${s.autorun} label="يفتح مع ويندوز" set=${v => ask('autorun', { on: v })}/>`)}</div>`}
     ${s.known.length > 0 && html`<div class="lab">أجهزة موثوقة</div><div class="card list">${s.known.map(k => html`<div class="row"><${I} n=${devIcon(k.type)}/><div class="t"><b><bdi>${k.name}</bdi></b></div><button class="b s" onClick=${() => ask('trust', { id: k.id, on: false })}>الغي الثقة</button></div>`)}</div>`}
-    <div class="lab">الشكل</div><div class="card list">${row('move', s.me.type === 'phone' ? 'حركة واهتزاز' : 'حركة', s.calm || still.matches ? 'الحركة مقفولة من إعدادات الجهاز نفسه' : 'البومة والملفات بتتحرك وقت النقل', html`<${Sw} on=${st.lively !== false} label="حركة" set=${v => set('lively', v)}/>`)}</div>
+    <div class="lab">الشكل</div><div class="card list">${row('move', s.me.type === 'phone' ? 'حركة واهتزاز' : 'حركة', s.calm || still.matches ? 'الحركة مقفولة من إعدادات الجهاز نفسه' : 'العين والملفات بتتحرك وقت النقل', html`<${Sw} on=${st.lively !== false} label="حركة" set=${v => set('lively', v)}/>`)}</div>
     <div class="lab">أجهزة من غير التطبيق</div><div class="card list">${row('share', 'ابعت OWLSHARE لجهاز تاني', 'ينزّله منك من غير نت', nx, () => open_('give'))}${row('web', 'من المتصفح', 'آيفون أو أي جهاز، ينزّل ويبعت من صفحة', nx, () => open_('web'))}</div>
     <div class="card" style="text-align:center;padding:26px 16px 22px"><img src="owl.svg" width="84" height="84" alt=""/><div class="word" style="font-size:24px"><b>OWL</b><i>SHARE</i></div><div class="sub ltr">${s.me.ver}</div><img src="by.png" width="124" alt="by OWLEMAR" style="margin:16px auto 10px;display:block"/><div class="sub ltr">© 2026 OWLEMAR</div><div class="sub ltr">Mohamed Atef Emara</div></div></div>`
 }

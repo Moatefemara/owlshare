@@ -7,12 +7,12 @@ const lively = () => !(S && (S.calm || S.set && S.set.lively === false)) && !sti
 const feel = k => { if (window.Owl && window.Owl.feel && !(S && S.set && S.set.lively === false)) window.Owl.feel(k) }
 const hold = (v, a, b) => Math.max(a, Math.min(b, v))
 
-/** The eyes, lids and arrows are moved from here, so a glance costs no more than the glance. */
+/** The gaze, the lids and the plates are moved from here, so a glance costs no more than the glance. */
 function Stage(box, cv, owl) {
-  const D = new Map(), g = cv.getContext('2d'), eyes = [...owl.querySelectorAll('.eye')], lid = owl.querySelector('.lid'), joy = owl.querySelector('.joy'), brow = owl.querySelector('.brow'), arrows = [...owl.querySelectorAll('.ar')]
+  const D = new Map(), g = cv.getContext('2d'), eye = owl.querySelector('.eye'), lid = owl.querySelector('.lid'), low = owl.querySelector('.low'), spin = owl.querySelector('.round')
   let A = { G: null, peers: [], jobs: [], big: false, asleep: false }, on = true, timer = 0, raf = 0, last = 0, drawn = 0, awake = performance.now(), born = awake, used = awake
   let pace = 16, weak = false, again = 0, rest0 = 6000, waves = [], bits = [], flying = null, held = null, aimAt = '', hoverAt = null
-  const e = { x: 0, y: 0, tx: 0, ty: 0, lid: 0, joy: 0, wide: 1, pin: 0, glance: 0, blink: awake + 1600 }, o = { y: 0, vy: 0, r: 0, vr: 0, s: 1, vs: 0 }
+  const e = { x: 0, y: 0, tx: 0, ty: 0, lid: 0, joy: 0, a: 0, va: 0, wide: 1, pin: 0, glance: 0, blink: awake + 1600 }, o = { y: 0, vy: 0, r: 0, vr: 0, s: 1, vs: 0 }
   let mood = '', moodEnd = 0, moodAt = 0, meet = null
   const now = () => performance.now(), base = () => (A.big ? 96 : 74) * (A.G ? A.G.k : 1), ring = () => A.big ? 37 : 31
   const feelMood = (m, ms) => { mood = m; moodAt = now(); moodEnd = moodAt + ms; kick(ms + 300) }
@@ -82,11 +82,11 @@ function Stage(box, cv, owl) {
     const G = A.G, m = t < moodEnd ? mood : A.asleep ? 'sleep' : run.length ? 'work' : A.jobs.some(j => j.state === 'lost') ? 'lost' : A.jobs.some(j => j.state === 'pause') ? 'wait' : A.peers.length ? '' : 'seek'
     const to = (x, y) => { const d = Math.max(50, Math.hypot(x - G.cx, y - G.cy)); e.tx = (x - G.cx) / d; e.ty = (y - G.cy) / d }
     const f = flying && flying.live ? flying.at() : hoverAt
-    let lo = 0, up = 0, wide = 1, high = 0
-    if (f) { to(f[0], f[1]); wide = 1.12; high = 1 }
+    let lo = 0, up = 0, wide = 1
+    if (f) { to(f[0], f[1]); wide = 1.28 }
     else if (held) { const d = D.get(held); if (d) to(d.x, d.y) }
     else if (t < e.pin) { /* where a finger was */ }
-    else if (meet && t < meet.end && D.get(meet.id)) { const d = D.get(meet.id); to(d.x, d.y); wide = 1.12; high = 1 }
+    else if (meet && t < meet.end && D.get(meet.id)) { const d = D.get(meet.id); to(d.x, d.y); wide = 1.22 }
     else if (m === 'work') { const j = run[0], d = D.get(j.peer); if (d) { const k = move ? .55 + .45 * Math.sin(t / 420) : 1, x = d.x, y = d.y; to(x, y); e.tx *= k; e.ty *= k } }
     else if (m === 'seek') { const k = (t - born) / 1000; e.tx = move ? Math.sin(k * 1.3) * .9 : 0; e.ty = move ? -.1 + .3 * Math.cos(k * .9) : 0 }
     else if (m === 'sleep') { e.tx = 0; e.ty = .5 }
@@ -99,17 +99,17 @@ function Stage(box, cv, owl) {
     if (m === 'sleep') up = .6 + (move ? .07 * Math.sin(t / 900) : 0)
     if (m === 'wait') up = .42
     if (m === 'sad') { up = .5; e.ty = .7; e.tx = 0 }
-    if (m === 'joy') { lo = 1; high = 1 }
-    if (m === 'go' || m === 'lost') { wide = 1.18; high = 1 }
+    if (m === 'joy') { lo = 1; wide = 1.2; e.ty = -.35; e.tx = 0 }
+    if (m === 'go' || m === 'lost') wide = m === 'go' ? 1.32 : .78
     const q = move ? 1 - Math.pow(.001, dt * 1.7) : 1
     e.x += (e.tx - e.x) * q; e.y += (e.ty - e.y) * q; e.joy += (lo - e.joy) * (move ? .28 : 1); e.wide += (wide - e.wide) * (move ? .25 : 1); e.lid += (up - e.lid) * (move ? .2 : 1)
     let shut = e.lid
     if (move && m !== 'sleep' && m !== 'joy') { const b = t - e.blink; if (b >= 0 && b < 220) { shut = Math.max(shut, 1 - Math.abs(b - 110) / 110); awake = Math.max(awake, t + 60) } else if (b >= 220) e.blink = t + 2400 + Math.random() * 3800 }
-    const ex = (e.x * 3.4).toFixed(2), ey = (e.y * 3.2).toFixed(2)
-    for (const x of eyes) x.style.transform = `translate(${ex}px,${ey}px) scale(${e.wide.toFixed(3)})`, x.style.opacity = (1 - e.joy).toFixed(2)
-    lid.style.transform = `translateY(${(shut * 23).toFixed(2)}px)`; joy.style.opacity = e.joy.toFixed(2); brow.style.transform = `translateY(${(e.joy * -3.4 + high * (e.wide - 1) * -11).toFixed(2)}px) scaleY(${(1 - e.joy * .4).toFixed(3)})`
-    const s = run.length && move ? Math.sin(t / 170) * 1.7 : 0
-    arrows[0].style.transform = `translateX(${s.toFixed(2)}px)`; arrows[1].style.transform = `translateX(${(-s).toFixed(2)}px)`
+    // Everything is a share of the mark's own size, whatever that is on this screen.
+    eye.style.transform = `translate(${(e.x * 40).toFixed(2)}%,${(e.y * 38).toFixed(2)}%) scale(${e.wide.toFixed(3)})`
+    lid.style.transform = `translateY(${(shut * 100 - 100).toFixed(1)}%) rotate(${(12 - 12 * shut).toFixed(1)}deg)`
+    low.style.transform = `translateY(${(100 - Math.max(e.joy * 46, shut * 12)).toFixed(1)}%)`
+    turn(t, dt, move, m, run)
     if (move) {
       let ty = 0, tr = 0
       if (m === 'work') ty = Math.sin(t / 260) * 1.6
@@ -131,6 +131,27 @@ function Stage(box, cv, owl) {
     g.strokeStyle = '#7c828a'; g.lineWidth = .9; g.beginPath(); g.moveTo(-1.8, -.6); g.lineTo(1.8, -.6); g.moveTo(-1.8, 1.8); g.lineTo(1.8, 1.8); g.stroke(); g.restore()
   }
 
+  /** The two plates go round as fast as the files really go, and come to rest where the mark rests. */
+  function turn(t, dt, move, m, run) {
+    if (!move) { if (!lively()) e.a = 0; e.va = 0 }
+    else {
+      let v = 0
+      for (const j of run) v += j.speed || 0
+      const q = hold(Math.log2(1 + v / 1e6) / 8, 0, 1)
+      if (m === 'work' && v > 0) e.va += (50 + 520 * q * q + 130 * q - e.va) * Math.min(1, dt * 2.2)
+      else if (m === 'go') e.va += (420 - e.va) * Math.min(1, dt * 5)
+      else if (m === 'seek') e.va += (34 - e.va) * Math.min(1, dt * 2)
+      else if (m === 'lost') e.va += (Math.sin(t / 240) * 90 - e.va) * Math.min(1, dt * 4)
+      else if (m === 'wait') e.va -= e.va * Math.min(1, dt * 4)
+      else {
+        const left = (360 - e.a % 360) % 360
+        if (left > .3 || e.va > 8) { e.va += (Math.max(16, Math.min(e.va, left * 2.4)) - e.va) * Math.min(1, dt * 9); if (left < 2 || left > 352 && e.va < 40) { e.a = 0; e.va = 0 } else awake = Math.max(awake, t + 60) }
+      }
+      e.a = (e.a + e.va * dt) % 360
+    }
+    const s = `rotate(${(-e.a).toFixed(2)}deg)`
+    if (spin.style.transform !== s) spin.style.transform = s
+  }
   function picture(t, dt, move, run) {
     const G = A.G, r = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight
     if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r) }
@@ -144,7 +165,7 @@ function Stage(box, cv, owl) {
     for (const p of A.peers) {
       const d = D.get(p.id)
       if (!d) continue
-      const dx = d.x - G.cx, dy = d.y - G.cy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, a = b0 - 12, b = l - ring() - 9 - Math.max(0, -uy) * (A.big ? 48 : 43)
+      const dx = d.x - G.cx, dy = d.y - G.cy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, a = b0 - 3, b = l - ring() - 9 - Math.max(0, -uy) * (A.big ? 48 : 43)
       if (b <= a) continue
       const js = A.jobs.filter(j => j.peer === p.id), lost = js.some(j => j.state === 'lost')
       const x0 = G.cx + ux * a, y0 = G.cy + uy * a, x1 = G.cx + ux * b, y1 = G.cy + uy * b, mx = (x0 + x1) / 2 - d.vx * .05, my = (y0 + y1) / 2 - d.vy * .05

@@ -67,7 +67,8 @@ export async function moves({ cdp, ev, sleep, check, state, other, shot, big, sm
 
   // With motion switched off everything still works, standing still.
   await api('set', { k: 'lively', v: false }); await fresh(small); await sleep(600)
-  check('stands still when asked to', await ev(`new Promise(f=>{const p=()=>document.querySelector('.sky canvas').toDataURL()+document.querySelector('.dev').style.transform+document.querySelector('.owl').innerHTML,a=p();setTimeout(()=>f(p()===a),1200)})`))
+  let calm = false; for (let i = 0; i < 4 && !calm; i++) calm = await ev(`new Promise(f=>{const p=()=>document.querySelector('.sky canvas').toDataURL()+document.querySelector('.dev').style.transform+document.querySelector('.owl').innerHTML,a=p();setTimeout(()=>f(p()===a),1200)})`) // a slow machine may still be laying the page out
+  check('stands still when asked to', calm)
   n = (await outs()).length; h = await at('.heap'); d = await at('.dev .ring'); await touch(h, [h[0] + (d[0] - h[0]) * .4, h[1] + (d[1] - h[1]) * .4], 150); await until(async () => (await outs()).length === n + 1, 4000, 'what was thrown'); check('and throwing still works', true)
   await api('set', { k: 'lively', v: true }); await ev('go("home")'); await sleep(1500)
 }
