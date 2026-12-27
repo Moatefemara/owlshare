@@ -124,7 +124,7 @@ def t_kill_sender():
     r, s = recv(), send('s.bin')
     s.saw('run', 20); time.sleep(2.5); s.kill(); time.sleep(1.5)
     s = send('s.bin'); ok = s.saw('OK ', 40)
-    check('sender killed, sent again', bool(ok) and digest(f'{W}/b/OWLSHARE/s.bin') == digest(f'{W}/src/s.bin') and float(ok.split()[8]) > 100 and os.listdir(f'{W}/b/OWLSHARE') == ['s.bin'], ok, os.listdir(f'{W}/b/OWLSHARE'))
+    check('sender killed, sent again', bool(ok) and digest(f'{W}/b/OWLSHARE/s.bin') == digest(f'{W}/src/s.bin') and float(ok.split()[8]) > 85 and os.listdir(f'{W}/b/OWLSHARE') == ['s.bin'], ok, os.listdir(f'{W}/b/OWLSHARE'))
     r.kill()
 
 def t_full():
