@@ -170,7 +170,7 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
 .crumbs{display:flex;gap:2px;overflow-x:auto;color:var(--grey);font-size:13.5px;scrollbar-width:none;white-space:nowrap}
 .crumbs button{padding:6px 7px;border-radius:8px}
 .crumbs button:last-child{color:var(--white)}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + var(--safe-b));max-width:460px;margin:0 auto;background:var(--silver);color:var(--ink);border-radius:16px;padding:13px 18px;z-index:60;font-weight:500;animation:rise .25s var(--ease);line-height:1.5}
+.toast{position:fixed;left:16px;right:16px;top:calc(62px + var(--safe-t, 0px));max-width:460px;margin:0 auto;background:var(--silver);color:var(--ink);border-radius:16px;padding:13px 18px;z-index:60;font-weight:500;animation:rise .25s var(--ease);line-height:1.5}
 .drop{position:fixed;inset:12px;border:2.5px dashed var(--silver);border-radius:26px;background:rgba(14,15,17,.82);z-index:50;display:grid;place-items:center;font-size:22px;font-weight:600;pointer-events:none}
 .busy{display:flex;align-items:center;gap:12px;justify-content:center;color:var(--silver);padding:8px}
 .spin{width:20px;height:20px;border-radius:50%;border:2.4px solid var(--lead);border-top-color:var(--white);animation:spin .8s linear infinite;flex:none}
@@ -188,7 +188,7 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
  .veil{align-items:center}
  .sheet{border-radius:26px;border:1px solid var(--raised);max-height:90%}
  .sheet.full{height:86%}
- .toast{bottom:26px}
+ .toast{top:58px}
  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--raised);border-radius:5px;border:2px solid var(--bg)}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}

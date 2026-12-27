@@ -270,6 +270,7 @@ function Acts({ j, s, pl }) {
     if (one && apk && s.can.install) a.push(b('down', 'ثبّت', () => ask('install', { path: apk }), 1))
     else if (one) a.push(b('eye', 'افتح', () => ask('open', { path: pl[0] }), 1))
     if (s.can.reveal) a.push(b('dir', 'المكان', () => ask('reveal', { path: pl[0] })))
+    else if (!one) a.push(b('dir', 'المكان', () => ask('open', { path: pl[0].replace(/\/[^/]*$/, '') })))
     if (s.can.shareOut) a.push(b('share', 'شير', () => ask('share-out', { paths: pl.slice(0, 100) })))
   }
   return a.length ? html`<div class="acts">${a}</div>` : null
@@ -535,6 +536,7 @@ async function dropped(e, to) {
   const walk = async (x, p) => { if (x.isFile) l.push([p + x.name, await new Promise((a, b) => x.file(a, b))]); else { l.push([p + x.name + '/', null]); const r = x.createReader(); for (let k; (k = await new Promise((a, b) => r.readEntries(a, b))).length;) for (const y of k) await walk(y, p + x.name + '/') } }
   say('بجهّز اللي رميته...')
   for (const x of es) await walk(x, '')
+  if (!es.length) for (const f of fs) l.push([f.name, f])
   for (const [p, f] of l) await fetch(`/api/drop?b=${batch}&p=${encodeURIComponent(p)}&t=${f ? f.lastModified : 0}`, { method: 'POST', headers: { 'x-owl': KEY }, body: f || '' })
   await ask('drop-done', { b: batch }); note = ''; if (to) sendTo([to])
 }
