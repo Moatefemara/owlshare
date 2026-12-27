@@ -54,7 +54,7 @@ jobs:
           ram-size: 3072M
           disk-size: 6000M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none
           script: tests/phones.sh build/OWLSHARE-test.apk out ${{ matrix.second && 'second' || '' }}
       - if: always()
         uses: actions/upload-artifact@v4
