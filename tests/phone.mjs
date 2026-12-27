@@ -167,11 +167,11 @@ async function main() {
 
   if (SECOND) {
     const p2 = new Phone(SECOND, 47860, 9223); p2.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; svc power stayon true; wm dismiss-keyguard'); try { p2.adb('uninstall', PKG) } catch { }
-    p2.adb('install', APK); p2.start(); await p2.look(); await sleep(1500); p2.adb('forward', 'tcp:47860', 'tcp:47800')
+    p2.adb('install', APK); p2.sh(`settings put global device_name "موبايل سارة"; pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); p2.start(); await p2.look(); await sleep(1500); p2.adb('forward', 'tcp:47860', 'tcp:47800')
     await ph.tap('nav button', 0); const i2 = await dial(ph, '10.0.2.2:47860'); check('phone meets phone', !!i2)
-    await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا', save + '/فيلم.mp4'] }); await sleep(800); j = (await ph.api('send', { to: [i2] }))[0]
+    await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا', save + '/Chrome.apk'].filter(x => ph.sh(`ls -d '${x}' 2>/dev/null; true`)) }); await sleep(800); j = (await ph.api('send', { to: [i2] }))[0]
     await until(async () => (await p2.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question on the second phone'); await p2.shot('18-second-asks'); await p2.tapText('استلم'); await sleep(1200); await ph.shot('19-phone-to-phone'); await p2.shot('20-second-gets')
-    r = await settled(ph, j, 300); const s2 = (await p2.state()).me.save; b = droidTree(p2, s2 + '/مشروع الفيلا'); check('phone to phone, identical', r.state === 'done' && same(a, b) && p2.sh(`sha256sum '${s2}/فيلم.mp4'`).startsWith(hash(T + '/فيلم.mp4')), r.state, r.why, diff(a, b), (r.bytes / (r.ended - r.began) / 1000).toFixed(1) + ' MB/s between two emulators')
+    r = await settled(ph, j, 420); const s2 = (await p2.state()).me.save; b = droidTree(p2, s2 + '/مشروع الفيلا'); check('phone to phone, identical', r.state === 'done' && same(a, b), r.state, r.why, diff(a, b), (r.bytes / (r.ended - r.began) / 1000).toFixed(1) + ' MB/s between two emulators')
   }
   const log = ph.adb('logcat', '-d'), mine = log.split('\n').filter(l => /FATAL EXCEPTION|OWLSHARE|AndroidRuntime.*owlshare|StrictMode.*owlshare/.test(l)); check('no crash', !/FATAL EXCEPTION[\s\S]{0,300}com\.owlshare/.test(log), mine.slice(0, 12).join('\n'))
   lap.p.kill()

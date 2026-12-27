@@ -152,9 +152,9 @@ public final class Hold extends Service {
 
     private static void tell(Context c, NotificationManager nm, Job j) {
         Json.Obj o = j.json();
-        String t = o.get("text") != null ? "باعتلك كلام" : "عايز يبعتلك " + files(o.num("files")) + "، " + size(o.num("bytes"));
-        if (!o.is("ver")) t += "\nالرقم ده لازم يكون هو نفسه على جهازه: " + o.str("sas");
-        Notification.Builder b = base(c, "ask").setContentTitle(o.str("pn")).setContentText(t).setStyle(new Notification.BigTextStyle().bigText(t)).setCategory(Notification.CATEGORY_CALL).setAutoCancel(true).setContentIntent(open(c, "home"))
+        String t = o.get("text") != null ? "باعتلك كلام" : "عايز يبعتلك " + files(o.num("files")) + "، " + size(o.num("bytes")), all = t;
+        if (!o.is("ver")) all += "\nالرقم ده لازم يكون هو نفسه على جهازه: " + o.str("sas");
+        Notification.Builder b = base(c, "ask").setContentTitle(o.str("pn")).setContentText(o.is("ver") ? t : t + ". الرقم " + o.str("sas")).setStyle(new Notification.BigTextStyle().bigText(all)).setCategory(Notification.CATEGORY_CALL).setAutoCancel(true).setContentIntent(open(c, "home"))
                 .addAction(act(c, "yes", j.id, "استلم")).addAction(act(c, "no", j.id, "ارفض"));
         try { nm.notify(j.id, 2, b.build()); } catch (RuntimeException ignored) { }
     }
