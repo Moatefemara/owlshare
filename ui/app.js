@@ -149,8 +149,12 @@ function Sky({ s, multi, setMulti }) {
   const now = useRef({}); now.current = { G, peers, jobs, big, web: s.web }
   useEffect(() => {
     let on = true, t0 = performance.now(), bits = []
+    let drawn = 0
     const paint = t => {
       if (!on) return
+      // Thirty a second look the same here, and leave the phone's strength for the transfer.
+      if (t - drawn < 30) return requestAnimationFrame(paint)
+      drawn = t
       const c = cv.current, { G, peers, jobs, big } = now.current
       if (c && !document.hidden) {
         const r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight
