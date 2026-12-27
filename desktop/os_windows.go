@@ -183,23 +183,30 @@ func setMenu(on bool) error {
 	return nil
 }
 
+// ruled looks for the firewall's own note about this program, where names in any language stay whole.
+func ruled() bool {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules`, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer k.Close()
+	l, _ := k.ReadValueNames(-1)
+	for _, n := range l {
+		v, _, err := k.GetStringValue(n)
+		if err == nil && strings.Contains(v, "|Name=OWLSHARE|") && strings.Contains(v, "|Action=Allow|") && strings.Contains(strings.ToLower(v), "|app="+strings.ToLower(exe())+"|") {
+			return true
+		}
+	}
+	return false
+}
+
 // allowed says whether the firewall lets this very program be reached. Asked at most every few seconds.
 func (m *machine) allowed() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if time.Since(m.fwAt) > 20*time.Second {
+	if time.Since(m.fwAt) > 4*time.Second {
 		m.fwAt = time.Now()
-		go func() {
-			o, err := quiet("netsh", "advfirewall", "firewall", "show", "rule", "name=OWLSHARE", "verbose")
-			ok := err == nil && strings.Contains(strings.ToLower(o), strings.ToLower(exe()))
-			m.mu.Lock()
-			diff := ok != m.fw
-			m.fw = ok
-			m.mu.Unlock()
-			if diff {
-				m.Changed()
-			}
-		}()
+		m.fw = ruled()
 	}
 	return m.fw
 }
