@@ -11,7 +11,7 @@ const hold = (v, a, b) => Math.max(a, Math.min(b, v))
 function Stage(box, cv, owl) {
   const D = new Map(), g = cv.getContext('2d'), eyes = [...owl.querySelectorAll('.eye')], lid = owl.querySelector('.lid'), joy = owl.querySelector('.joy'), brow = owl.querySelector('.brow'), arrows = [...owl.querySelectorAll('.ar')]
   let A = { G: null, peers: [], jobs: [], big: false, asleep: false }, on = true, timer = 0, raf = 0, last = 0, drawn = 0, awake = performance.now(), born = awake, used = awake
-  let pace = 16, weak = false, again = 0, rest0 = 4000, waves = [], bits = [], flying = null, held = null, aimAt = '', hoverAt = null
+  let pace = 16, weak = false, again = 0, rest0 = 6000, waves = [], bits = [], flying = null, held = null, aimAt = '', hoverAt = null
   const e = { x: 0, y: 0, tx: 0, ty: 0, lid: 0, joy: 0, wide: 1, pin: 0, glance: 0, blink: awake + 1600 }, o = { y: 0, vy: 0, r: 0, vr: 0, s: 1, vs: 0 }
   let mood = '', moodEnd = 0, moodAt = 0, meet = null
   const now = () => performance.now(), base = () => (A.big ? 96 : 74) * (A.G ? A.G.k : 1), ring = () => A.big ? 37 : 31
@@ -37,9 +37,11 @@ function Stage(box, cv, owl) {
     if (!on) return
     const move = lively(), run = A.jobs.filter(j => j.state === 'run'), hot = t < awake || held || flying || hoverAt || bits.length || waves.length
     // A phone that can't keep up with its own screen keeps its strength for the transfer: the picture goes still.
-    if (!run.length) { weak = false; pace = 16; rest0 = 4000 }
-    else if (weak) { if (t > again) { weak = false; pace = 16; last = 0 } }
-    else if (last) { pace += (Math.min(120, t - last) - pace) * .06; if (pace > 42) { weak = true; again = t + rest0; rest0 *= 3 } }
+    // It is tried again after a while, later each time, and the next transfer starts from what this one showed.
+    if (!run.length) { weak = false; pace = 16 }
+    else if (t < again) weak = true
+    else if (weak) { weak = false; pace = 16; last = 0 }
+    else if (last) { pace += (Math.min(120, t - last) - pace) * .06; if (pace > 42) { weak = true; again = t + rest0; rest0 = Math.min(rest0 * 8, 300000) } }
     document.documentElement.classList.toggle('weak', weak)
     const was = last
     last = t
