@@ -8,6 +8,10 @@
 
 أندرويد 8 أو أحدث · ويندوز 10 و 11 · وأي جهاز تاني من المتصفح
 
+<img src="docs/phone-1.png" width="19%" alt="الأجهزة القريبة"> <img src="docs/phone-2.png" width="19%" alt="اختيار الملفات"> <img src="docs/phone-3.png" width="19%" alt="النقل شغال"> <img src="docs/phone-4.png" width="19%" alt="السرعة والتفاصيل"> <img src="docs/phone-6.png" width="19%" alt="إرسال التطبيق بكود">
+
+<img src="docs/laptop.png" width="80%" alt="OWLSHARE على ويندوز">
+
 </div>
 
 <div dir="rtl">
