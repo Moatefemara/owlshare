@@ -13,7 +13,7 @@ const until = async (f, secs, what) => { const t = Date.now(); for (;;) { let v;
 
 class Phone {
   constructor(serial, port, view) { this.s = serial; this.port = port; this.view = view; this.n = 0 }
-  adb(...a) { return execFileSync('adb', ['-s', this.s, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }) }
+  adb(...a) { return execFileSync('adb', ['-s', this.s, ...a], { encoding: 'utf8', timeout: 180000, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }) }
   sh(c) { return this.adb('shell', c) }
   sdk() { return this._sdk ??= +this.sh('getprop ro.build.version.sdk') }
   start() { this.sh(`am start -W -n ${PKG}/.Main`) }
@@ -28,7 +28,7 @@ class Phone {
     await this.cdp('Runtime.enable')
     await until(() => this.ev('!!S'), 40, 'first picture')
   }
-  cdp(method, params = {}) { return new Promise(f => { const id = ++this.n; this.wait.set(id, f); this.ws.send(JSON.stringify({ id, method, params })) }) }
+  cdp(method, params = {}) { return new Promise((f, no) => { const id = ++this.n, t = setTimeout(() => no(new Error('the page did not answer: ' + JSON.stringify(params).slice(0, 160))), 45000); this.wait.set(id, x => { clearTimeout(t); f(x) }); this.ws.send(JSON.stringify({ id, method, params })) }) }
   async ev(x) { const r = await this.cdp('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
   async api(w, a = {}) { const r = await this.ev(`raw(${JSON.stringify(w)},${JSON.stringify(a)})`); if (!r.ok) throw new Error(w + ' ' + r.why); return r.v }
   state() { return this.ev('S') }
@@ -77,9 +77,10 @@ async function main() {
   ph.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; svc power stayon true; wm dismiss-keyguard')
   try { ph.adb('uninstall', PKG) } catch { }
   ph.adb('install', APK); check('installs', true)
-  ph.adb('logcat', '-c'); ph.start()
+  try { ph.adb('logcat', '-c') } catch { }
+  ph.start()
   await sleep(300); await ph.shot('00-splash')
-  await ph.look(); await sleep(1500); await ph.shot('01-home')
+  await ph.look(); await sleep(1500); const wv = +await ph.ev("navigator.userAgent.match(/Chrome\\/(\\d+)/)[1]"); if (wv < 88) { await ph.press('كمّل كده', 15).then(() => check('says that an old WebView needs updating', true), e => check('says that an old WebView needs updating', false, e.message)) } await ph.shot('01-home')
   let s = await ph.state(); console.log('phone', s.me, s.nets, s.can, s.perm, s.roots)
   check('sees its network', s.nets.length > 0); check('has a place to save', s.me.free > 0)
   const lap = new Laptop(T + '/lap', 'لاب المكتب'); await lap.start()

@@ -74,7 +74,7 @@ func (m *machine) Nets() []owl.Net {
 		}
 		d := strings.ToLower(windows.UTF16PtrToString(a.Description))
 		skip := false
-		for _, x := range []string{"hyper-v", "vmware", "virtualbox", "tap-", "wireguard", "vpn", "loopback", "tunnel"} {
+		for _, x := range []string{"hyper-v virtual", "vmware", "virtualbox", "tap-", "wireguard", "vpn", "loopback", "tunnel"} {
 			skip = skip || strings.Contains(d, x)
 		}
 		if skip {

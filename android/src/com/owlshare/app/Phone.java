@@ -369,6 +369,9 @@ final class Phone implements App.Host {
         try { c.startActivity(i); } catch (ActivityNotFoundException | SecurityException x) { throw new App.Told("noapp"); }
     }
 
+    /** The same page of the store, for a phone without the store's app. */
+    void quietly(String pkg) { try { show(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg))); } catch (App.Told ignored) { } }
+
     private void open(File f) throws App.Told {
         if (!f.exists()) throw new App.Told("gone");
         if (f.isDirectory()) {

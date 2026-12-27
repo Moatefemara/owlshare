@@ -111,6 +111,26 @@ public final class Main extends Activity {
         }, "Owl");
         box.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl("https://owl.local/index.html");
+        old();
+    }
+
+    private static boolean told;
+    /** The screens are drawn by Android's own WebView. One that was never updated draws them wrong. */
+    private void old() {
+        if (told) return;
+        String pkg = "com.google.android.webview";
+        int v = 999;
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(web.getSettings().getUserAgentString());
+            if (m.find()) v = Integer.parseInt(m.group(1));
+            if (WebView.getCurrentWebViewPackage() != null) pkg = WebView.getCurrentWebViewPackage().packageName;
+        } catch (RuntimeException ignored) { }
+        if (v >= 88) return;
+        told = true;
+        final String p = pkg;
+        new android.app.AlertDialog.Builder(this).setMessage("شكل الشاشات محتاج تحديث «Android System WebView» على الموبايل ده.")
+                .setPositiveButton("حدّث", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + p))); } catch (RuntimeException x) { c.phone.quietly(p); } } })
+                .setNegativeButton("كمّل كده", null).show();
     }
 
     /** Safe to stand inside a script. */
