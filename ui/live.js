@@ -14,7 +14,7 @@ function Stage(box, cv, owl) {
   let pace = 16, weak = false, again = 0, rest0 = 4000, waves = [], bits = [], flying = null, held = null, aimAt = '', hoverAt = null
   const e = { x: 0, y: 0, tx: 0, ty: 0, lid: 0, joy: 0, wide: 1, pin: 0, glance: 0, blink: awake + 1600 }, o = { y: 0, vy: 0, r: 0, vr: 0, s: 1, vs: 0 }
   let mood = '', moodEnd = 0, moodAt = 0, meet = null
-  const now = () => performance.now(), base = () => A.big ? 96 : 74, ring = () => A.big ? 37 : 31
+  const now = () => performance.now(), base = () => (A.big ? 96 : 74) * (A.G ? A.G.k : 1), ring = () => A.big ? 37 : 31
   const feelMood = (m, ms) => { mood = m; moodAt = now(); moodEnd = moodAt + ms; kick(ms + 300) }
 
   const kick = (ms = 700) => { used = now(); awake = Math.max(awake, now() + ms); next(true) }
@@ -45,10 +45,12 @@ function Stage(box, cv, owl) {
     last = t
     // Thirty a second look the same for files in the air.
     if (move && run.length && !hot && t - drawn < 30) return next()
-    const dt = Math.min(.04, drawn && was ? (t - drawn) / 1000 : .016), rest = !hot && !run.length && t - used > 25000
+    const gone = Math.min(.3, drawn && was ? (t - drawn) / 1000 : .016), rest = !hot && !run.length && t - used > 25000
     drawn = t
     if (!A.G || document.hidden) return
-    devices(t, dt, move && !weak, rest); pose(t, dt, move && !weak, run); picture(t, dt, move && !weak, run)
+    // In small steps, so that a phone drawing few pictures still moves things at the same pace.
+    for (let left = gone; left > .001; left -= .034) { const dt = Math.min(.034, left); devices(t, dt, move && !weak, rest); pose(t, dt, move && !weak, run) }
+    picture(t, Math.min(.12, gone), move && !weak, run)
     if (flying) flying.step(t)
     next()
   }
@@ -117,7 +119,7 @@ function Stage(box, cv, owl) {
       o.vy += ((ty - o.y) * 170 - o.vy * 12) * dt; o.y += o.vy * dt; o.vr += ((tr - o.r) * 170 - o.vr * 14) * dt; o.r += o.vr * dt
     } else { o.y = o.r = o.vy = o.vr = 0 }
     const k = hold(o.y / 90, -.12, .1)
-    owl.style.transform = `translate(${G.cx}px,${G.cy}px) translate(-50%,-50%) translateY(${o.y.toFixed(2)}px) rotate(${o.r.toFixed(2)}deg) scale(${(1 + k * .6).toFixed(3)},${(1 - k).toFixed(3)})`
+    owl.style.transform = `translate(${G.cx}px,${G.cy}px) translate(-50%,-50%) translateY(${o.y.toFixed(2)}px) rotate(${o.r.toFixed(2)}deg) scale(${(G.k * (1 + k * .6)).toFixed(3)},${(G.k * (1 - k)).toFixed(3)})`
   }
 
   /** A sheet of paper, the way a file looks from far away. */
@@ -255,15 +257,17 @@ function track(ev, { lock, start, move, end }) {
   if (ev.button > 0) return
   const sx = ev.clientX, sy = ev.clientY, id = ev.pointerId
   let l = [[ev.timeStamp, sx, sy]], live = false
-  const speed = t => { const a = l.find(p => t - p[0] < 90) || l[l.length - 1], b = l[l.length - 1], d = Math.max(8, b[0] - a[0]); return t - b[0] > 90 ? [0, 0] : [(b[1] - a[1]) / d, (b[2] - a[2]) / d] }
+  // A slow phone hands over few points, far apart; then the last two tell the speed.
+  const speed = t => { const b = l[l.length - 1]; let i = l.findIndex(p => t - p[0] < 90); if (i < 0 || i > l.length - 3) i = Math.max(0, l.length - 3); while (i < l.length - 2 && b[0] - l[i][0] > 260) i++; const a = l[i], d = Math.max(8, b[0] - a[0]); return t - b[0] > 110 ? [0, 0] : [(b[1] - a[1]) / d, (b[2] - a[2]) / d] }
   const mv = e => {
     if (e.pointerId !== id) return
     const dx = e.clientX - sx, dy = e.clientY - sy
-    l.push([e.timeStamp, e.clientX, e.clientY]); if (l.length > 12) l.shift()
+    for (const c of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) l.push([c.timeStamp, c.clientX, c.clientY])
+    if (l.length > 24) l = l.slice(-24)
     if (!live) { if (Math.hypot(dx, dy) < 9) return; if (lock && !lock(dx, dy)) return done(); live = true; if (start(e) === false) return done() }
     const v = speed(e.timeStamp); move(dx, dy, e, v)
   }
-  const up = e => { if (e.pointerId !== id) return; const v = speed(e.timeStamp); done(); if (live) { quiet(); end(e.clientX - sx, e.clientY - sy, v, e.type === 'pointercancel') } }
+  const up = e => { if (e.pointerId !== id) return; const z = l[l.length - 1]; if (Math.hypot(e.clientX - z[1], e.clientY - z[2]) > 2) l.push([e.timeStamp, e.clientX, e.clientY]); const v = speed(e.timeStamp); done(); if (live) { quiet(); end(e.clientX - sx, e.clientY - sy, v, e.type === 'pointercancel') } }
   const done = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up)
 }

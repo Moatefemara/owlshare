@@ -140,7 +140,7 @@ const Swipe = ({ n, t, act, peek, children }) => {
       move: x => { const f = Math.abs(x) > need; if (f !== far) { far = f; feel(0); el.current.parentNode.classList.toggle('far', f) } el.current.parentNode.style.setProperty('--at', x > 0 ? 'left' : 'right'); el.current.style.transform = `translateX(${x}px)` },
       end: (x, y, v, off) => { const c = el.current; if (!c) return; c.style.transition = ''; if (far && !off) { feel(1); c.style.transform = `translateX(${Math.sign(x) * (w + 40)}px)`; setTimeout(() => { act(); if (el.current) { el.current.style.transform = ''; el.current.parentNode.classList.remove('far'); setOn(false) } }, lively() ? 190 : 0) } else { c.style.transform = ''; c.parentNode.classList.remove('far'); setTimeout(() => setOn(false), 220) } } })
   }
-  return html`<div class=${'swipe' + (on ? ' on' : '') + (peek ? ' peek' : '')}><div class="under"><span><${I} n=${n}/>${t}</span><span><${I} n=${n}/>${t}</span></div><div class="over" ref=${el} onPointerDown=${down}>${children}</div></div>`
+  return html`<div class=${'swipe' + (on ? ' on' : '') + (peek && !on ? ' peek' : '')} onPointerDown=${down}><div class="under"><span><${I} n=${n}/>${t}</span><span><${I} n=${n}/>${t}</span></div><div class="over" ref=${el}>${children}</div></div>`
 }
 const Seg = ({ v, set, of }) => html`<div class="seg" role="tablist">${of.map(([k, l]) => html`<button role="tab" aria-selected=${v === k} class=${v === k ? 'on' : ''} onClick=${() => set(k)}>${l}</button>`)}</div>`
 const Qr = ({ t }) => {
@@ -160,13 +160,14 @@ const Busy = ({ t }) => html`<div class="busy"><span class="spin"></span>${t}</d
 
 /** Where the rings of the devices stand. */
 function spots(n, w, h, big) {
-  const cx = w / 2, cy = h * (n > 1 ? .5 : n ? .58 : .43), rx = Math.min(w / 2 - 56, big ? 260 : 150), top = big ? 92 : 78, low = big ? 98 : 80
+  const cx = w / 2, cy = h * (n === 1 || n === 3 ? .57 : n ? .5 : .43), rx = Math.min(w / 2 - 56, big ? 260 : 150), top = big ? 92 : 78, low = big ? 98 : 80
   const l = []
   for (let i = 0; i < n; i++) {
     const a = (n === 1 ? -90 : n === 2 ? [-90, 90][i] : -90 + 360 * i / n) * Math.PI / 180, k = n > 8 && i % 2 ? .68 : 1, y = Math.sin(a), ry = Math.min(y < 0 ? cy - top : h - cy - low, n === 1 ? 270 : big ? 230 : 210)
     l.push([cx + Math.cos(a) * rx * k, cy + y * ry * k])
   }
-  return { cx, cy, l }
+  // On a short screen the owl makes itself smaller rather than sit on a name.
+  return { cx, cy, l, k: n ? Math.max(.56, Math.min(1, (Math.min(cy - top, 210) - (big ? 84 : 74)) / (big ? 74 : 56))) : 1 }
 }
 
 let stage = null, landed = null

@@ -9,11 +9,12 @@ export async function moves({ cdp, ev, sleep, check, state, other, shot, big, sm
       for (let i = 1; i <= n; i++) { await m('mouseMoved', from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n, 1); const w = t0 + stay + ms * i / n - Date.now(); if (w > 0) await sleep(w) }
       if (stop) await sleep(stop); await m('mouseReleased', to[0], to[1], 0); return
     }
-    const p = (x, y) => ({ touchPoints: [{ x: Math.round(x), y: Math.round(y), id: 1, radiusX: 4, radiusY: 4, force: 1 }] }), n = Math.max(2, Math.round(ms / 16)), t0 = Date.now()
-    await cdp('Input.dispatchTouchEvent', { type: 'touchStart', ...p(...from) }); if (stay) await sleep(stay)
-    for (let i = 1; i <= n; i++) { await cdp('Input.dispatchTouchEvent', { type: 'touchMove', ...p(from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n) }); const w = t0 + stay + ms * i / n - Date.now(); if (w > 0) await sleep(w) }
+    const p = (x, y) => ({ touchPoints: [{ x: Math.round(x), y: Math.round(y), id: 1, radiusX: 4, radiusY: 4, force: 1 }] }), n = Math.max(2, Math.round(ms / 16)), t0 = Date.now(), all = []
+    // Sent on time whether or not the page keeps up, as a finger does.
+    all.push(cdp('Input.dispatchTouchEvent', { type: 'touchStart', ...p(...from) })); if (stay) await sleep(stay)
+    for (let i = 1; i <= n; i++) { all.push(cdp('Input.dispatchTouchEvent', { type: 'touchMove', ...p(from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n) })); const w = t0 + stay + ms * i / n - Date.now(); if (w > 0) await sleep(w) }
     if (stop) await sleep(stop)
-    await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    all.push(cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })); await Promise.all(all)
   }
   const until = async (f, ms, what) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('waited for ' + what); await sleep(120) } }
   const api = (w, a = {}) => ev(`raw(${JSON.stringify(w)},${JSON.stringify(a)}).then(r=>{if(!r.ok)throw new Error(r.why);return r.v})`)
@@ -34,14 +35,14 @@ export async function moves({ cdp, ev, sleep, check, state, other, shot, big, sm
   await fresh(big); n = (await outs()).length; h = await at('.heap'); d = await at('.dev .ring')
   await touch(h, d, 500, { stop: 200 }); await until(async () => (await outs()).length === n + 1, 4000, 'what was set down'); check('set down on the device', true)
   j = (await outs()).find(x => x.state !== 'done'); await until(async () => (await one(j.id)).state === 'run' && (await one(j.id)).done > 0, 30000, 'the transfer'); await sleep(700); if (shot) await shot('move-4-flying')
-  check('the picture still moves', await ev(`new Promise(f=>{const c=document.querySelector('.sky canvas'),a=c.toDataURL();setTimeout(()=>f(c.toDataURL()!==a),1400)})`))
+  check('the picture moves, or rests to leave the phone to the transfer', await ev("document.documentElement.classList.contains('weak')") || await ev(`new Promise(f=>{const c=document.querySelector('.sky canvas'),a=c.toDataURL();setTimeout(()=>f(c.toDataURL()!==a),1400)})`))
 
   // A card pushed aside: a little does nothing, a lot stops it, and that can be taken back.
   await ev('go("moves")'); await sleep(500); c = await at('.swipe .over'); y = c[1] - c[3] / 2 + 26
   await touch([c[0] - 40, y], [c[0] + 30, y], 200); await sleep(500); check('a small push does nothing', (await one(j.id)).state === 'run' && !await ev('!!document.querySelector(".toast button")'))
   await touch([c[0], y], [c[0] + 12, y - 120], 250); await sleep(400); check('scrolling does nothing', (await one(j.id)).state === 'run')
   const s = touch([c[0] - 120, y], [c[0] + 130, y], 420, { stop: 120 }); if (shot) { await sleep(440); await shot('move-5-push') } await s
-  await until(async () => (await one(j.id)).state === 'pause', 3000, 'the pause'); if (shot) await shot('move-6-undo'); await ev('document.querySelector(".toast button").click()'); await until(async () => (await one(j.id)).state === 'run', 5000, 'going on'); check('stopped, and taken back', true); await sleep(5600); check('it stays taken back', ['run', 'done'].includes((await one(j.id)).state))
+  await until(async () => (await one(j.id)).state === 'pause', 9000, 'the pause'); if (shot) await shot('move-6-undo'); await ev('document.querySelector(".toast button").click()'); await until(async () => (await one(j.id)).state === 'run', 5000, 'going on'); check('stopped, and taken back', true); await sleep(5600); check('it stays taken back', ['run', 'done'].includes((await one(j.id)).state))
   if ((await one(j.id)).state === 'run') { c = await at('.swipe .over'); y = c[1] - c[3] / 2 + 26; await touch([c[0] + 120, y], [c[0] - 130, y], 300, { stop: 60 }); await until(async () => (await one(j.id)).state === 'stop', 9000, 'the stop'); check('stopped for good after a few seconds', true) }
   await over(j.id); await sleep(1700)
   } else { await ev('go("moves")'); await sleep(1500) }
