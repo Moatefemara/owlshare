@@ -82,7 +82,7 @@ async function main() {
   for (let i = 0; i < 8; i++) fs.writeFileSync(path.join(OUT, `00-splash${i}.png`), execFileSync('adb', ['-s', ph.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }))
   await ph.look(); await sleep(1500); const wv = +await ph.ev("navigator.userAgent.match(/Chrome\\/(\\d+)/)[1]"); console.log("WebView", wv); if (wv < 61) { await ph.press('كمّل كده', 15).then(() => check('says that an old WebView needs updating', true), e => check('says that an old WebView needs updating', false, e.message)) } await ph.shot('01-home')
   let s = await ph.state(); console.log('phone', s.me, s.nets, s.can, s.perm, s.roots)
-  check('sees its network', s.nets.length > 0); check('has a place to save', s.me.free > 0)
+  check('sees its network', await until(async () => (await ph.state()).nets.length > 0, 60, 'the network').catch(() => false)); check('has a place to save', s.me.free > 0)
   const lap = new Laptop(T + '/lap', 'لاب المكتب'); await lap.start()
   // Meeting by address, as the emulator hides behind its own router.
   await ph.api('look', { on: true }); const dial = async (who, at) => { for (let i = 0; ; i++) try { return await who.api('dial', { at }) } catch (e) { if (i > 4) throw e; await sleep(2500) } }, id = await dial(ph, '10.0.2.2:47800'); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
