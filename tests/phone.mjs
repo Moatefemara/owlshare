@@ -85,7 +85,7 @@ async function main() {
   check('sees its network', s.nets.length > 0); check('has a place to save', s.me.free > 0)
   const lap = new Laptop(T + '/lap', 'لاب المكتب'); await lap.start()
   // Meeting by address, as the emulator hides behind its own router.
-  await ph.api('look', { on: true }); const id = await ph.api('dial', { at: '10.0.2.2:47800' }); check('meets the laptop', id && (await ph.state()).peers.some(p => p.id === id)); await ph.shot('02-met')
+  await ph.api('look', { on: true }); const id = await ph.api('dial', { at: '10.0.2.2:47800' }); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
 
   // Laptop to phone: with nothing allowed but what Android gives every app.
   const me = (await lap.state()).peers.find(p => p.on) || (await until(async () => (await lap.state()).peers[0], 10, 'phone seen by laptop'))
@@ -107,16 +107,13 @@ async function main() {
   const down = await secs(() => nc('head -c 200000000 /dev/zero | nc -N -l 5001', 'nc 10.0.2.2 5001 > /dev/null')) - .4, up = await secs(() => nc('nc -l 5002 > /dev/null', 'head -c 200000000 /dev/zero | nc 10.0.2.2 5002')) - .4
   console.log(`raw network: to phone ${(200 / down).toFixed(0)} MB/s, from phone ${(200 / up).toFixed(0)} MB/s`)
   console.log('raw storage: 1000 small files in', (await secs(() => ph.sh(`mkdir -p ${save}/.t && cd ${save}/.t && i=0; while [ $i -lt 1000 ]; do echo x > f$i; i=$((i+1)); done; cd ..; rm -r .t`))).toFixed(1), 's; 200 MB in', (await secs(() => ph.sh(`dd if=/dev/zero of=${save}/t.bin bs=1048576 count=200 2>/dev/null; rm ${save}/t.bin`))).toFixed(1), 's')
-  for (const [w, home] of [['one.bin', 0], ['one.bin', 1], ['many', 1]]) {
-    if (home) { await ph.api('set', { k: 'bg', v: true }); ph.sh('input keyevent HOME') }
-    const top = ph.sdk() >= 29 ? spawn('adb', ['-s', ph.s, 'shell', 'top -b -d 3 -n 2 -m 9 -o PID,%CPU,ARGS']) : null; let tx = ''; top?.stdout.on('data', d => tx += d)
-    const k = await give([T + '/' + w]), x = await settled(lap, k, 150); console.log(`app, ${w}${home ? ', screen elsewhere' : ''}: ${x.state} ${(x.bytes / (x.ended - x.began) / 1000).toFixed(1)} MB/s, ${x.files} files in ${((x.ended - x.began) / 1000).toFixed(1)} s`)
-    if (tx) console.log(tx.split('\n').slice(-10).join('\n'))
-  }
-  ph.sh(`rm -r '${save}/many' ${save}/one*.bin`); await ph.api('trust', { id, on: false }); await ph.api('set', { k: 'bg', v: false }); ph.start(); await sleep(800)
+  const timed = async (w, note = '') => { const k = await give([w]), x = await settled(lap, k, 200); console.log(`app, ${path.basename(w)}${note}: ${x.state} ${(x.bytes / (x.ended - x.began) / 1000).toFixed(1)} MB/s, ${x.files} files in ${((x.ended - x.began) / 1000).toFixed(1)} s`) }
+  await timed(SRC); await timed(T + '/one.bin'); await ph.api('set', { k: 'bg', v: true }); ph.sh('input keyevent HOME'); await timed(T + '/one.bin', ', screen elsewhere'); await timed(SRC, ', screen elsewhere'); await timed(T + '/many', ', screen elsewhere')
+  ph.sh(`cd '${save}' && rm -r many* one*.bin 'مشروع الفيلا ('*`); await ph.api('trust', { id, on: false }); await ph.api('set', { k: 'bg', v: false }); ph.start(); await sleep(800)
 
   // Phone to laptop.
   if (sdk >= 30) { check('asks before it may look around', (await ph.state()).perm.files === 'no'); await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await ph.shot('05-need'); ph.sh(`appops set --uid ${PKG} MANAGE_EXTERNAL_STORAGE allow`); await ph.ev('shut()'); ph.sh('input keyevent HOME'); await sleep(800); ph.start(); await until(async () => (await ph.state()).perm.files === 'yes', 15, 'the permission') }
+  if (sdk >= 30) { await ph.api('trust', { id, on: true }); await timed(T + '/many', ', all files allowed'); await timed(SRC, ', all files allowed'); ph.sh(`cd '${save}' && rm -r many* 'مشروع الفيلا ('*`); await ph.api('trust', { id, on: false }) }
   fs.mkdirSync(T + '/pics'); if (process.env.PICS) for (const f of fs.readdirSync(process.env.PICS)) fs.copyFileSync(path.join(process.env.PICS, f), T + '/pics/' + f)
   ph.sh('mkdir -p /sdcard/DCIM/Camera /sdcard/Movies /sdcard/Music')
   for (const f of fs.readdirSync(T + '/pics')) { const d = /mp4$/.test(f) ? '/sdcard/Movies/' : /mp3$|m4a$/.test(f) ? '/sdcard/Music/' : '/sdcard/DCIM/Camera/'; ph.adb('push', T + '/pics/' + f, d + f); ph.sh(`am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://${d}${f}'`) }

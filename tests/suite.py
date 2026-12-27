@@ -63,7 +63,7 @@ def check(name, ok, *more):
     print(('ok   ' if ok else 'FAIL ') + f'{S}->{R} {name}', *more, flush=True)
     if not ok:
         bad.append(name)
-        if os.environ.get('LOUD'):
+        if True:
             for x in Proc.every[-3:]: print('   ---', x.a[:3]); print('\n'.join('      ' + l[:200] for l in x.log[-14:]))
 def left(d='b'):
     return [x for x in os.listdir(f'{W}/{d}/OWLSHARE') if 'partial' in x] + os.listdir(f'{W}/{d}/data/resume')
