@@ -40,7 +40,7 @@ public final class Hold extends Service {
         asked = false;
         wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "owlshare:move");
         WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
-        if (w != null) { wifi = w.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "owlshare"); cast = w.createMulticastLock("owlshare"); cast.acquire(); }
+        if (w != null) { wifi = w.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "owlshare"); wifi.setReferenceCounted(false); cast = w.createMulticastLock("owlshare"); cast.acquire(); }
         stand(going(null, 0));
     }
 
