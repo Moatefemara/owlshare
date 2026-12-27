@@ -267,7 +267,8 @@ function track(ev, { lock, start, move, end }) {
     if (!live) { if (Math.hypot(dx, dy) < 9) return; if (lock && !lock(dx, dy)) return done(); live = true; if (start(e) === false) return done() }
     const v = speed(e.timeStamp); move(dx, dy, e, v)
   }
-  const up = e => { if (e.pointerId !== id) return; const z = l[l.length - 1]; if (Math.hypot(e.clientX - z[1], e.clientY - z[2]) > 2) l.push([e.timeStamp, e.clientX, e.clientY]); const v = speed(e.timeStamp); done(); if (live) { quiet(); end(e.clientX - sx, e.clientY - sy, v, e.type === 'pointercancel') } }
+  // A quick flick on a slow phone can arrive as a press and a lift with nothing between them; the lift says where it went.
+  const up = e => { if (e.pointerId !== id) return; if (!live && e.type === 'pointerup' && Math.hypot(e.clientX - sx, e.clientY - sy) > 24) mv(e); const z = l[l.length - 1]; if (Math.hypot(e.clientX - z[1], e.clientY - z[2]) > 2) l.push([e.timeStamp, e.clientX, e.clientY]); const v = speed(e.timeStamp); done(); if (live) { quiet(); end(e.clientX - sx, e.clientY - sy, v, e.type === 'pointercancel') } }
   const done = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up)
 }

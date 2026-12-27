@@ -1,8 +1,9 @@
 // What a finger can do, done with a real touch through the page's own debugger: on a pretend phone here, on Android's WebView there.
 // moves({ cdp, ev, sleep, check, state, other, shot, files }) ; other() is the receiving side, files() counts what it holds.
-export async function moves({ cdp, ev, sleep, check, state, other, shot, big, small, files, mouse = false, brief = false }) {
+export async function moves({ cdp, ev, sleep, check, state, other, shot, big, small, files, mouse = false, brief = false, finger }) {
   const at = async (sel, i = 0) => ev(`(()=>{const e=document.querySelectorAll(${JSON.stringify(sel)})[${i}];if(!e)return null;const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2,r.width,r.height]})()`)
   const touch = async (from, to, ms, { stay = 0, stop = 0 } = {}) => {
+    if (finger) return finger(from, to, stay || (stop ? Math.max(ms * 4, 1600) : ms))
     if (mouse) {
       const m = (type, x, y, buttons) => cdp('Input.dispatchMouseEvent', { type, x: Math.round(x), y: Math.round(y), button: 'left', buttons, clickCount: 1 }), n = Math.max(2, Math.round(ms / 16)), t0 = Date.now()
       await m('mouseMoved', from[0], from[1], 0); await m('mousePressed', from[0], from[1], 1); if (stay) await sleep(stay)
@@ -22,6 +23,7 @@ export async function moves({ cdp, ev, sleep, check, state, other, shot, big, sm
   const fresh = async what => { await ev('shut();go("home")'); await api('empty'); await api('add', { paths: [what] }); await until(async () => (await state()).basket.n === 1, 5000, 'the choice'); await sleep(900) }
   const over = async id => { const j = await one(id); if (j && ['run', 'pause', 'ask', 'scan', 'lost'].includes(j.state)) await api('stop', { id }); await sleep(400) }
 
+  await api('set', { k: 'hintThrow', v: 9 })
   // Let go of slowly, or thrown the wrong way: nothing leaves.
   await fresh(small); let c, y, n = (await outs()).length, h = await at('.heap'), d = await at('.dev .ring')
   await touch(h, [h[0] - 40, h[1] - 60], 400, { stop: 160 }); await sleep(600); check('put back, nothing sent', (await outs()).length === n && (await state()).basket.n === 1 && !await ev('!!document.querySelector(".ghost")'))
