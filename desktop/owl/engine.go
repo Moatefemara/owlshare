@@ -611,6 +611,11 @@ func (e *Engine) incoming(c net.Conn) {
 	}
 }
 
+func unhex(s string) []byte {
+	b, _ := hex.DecodeString(s)
+	return b
+}
+
 func (e *Engine) pipeIn(c net.Conn) bool {
 	r, err := readN(c, 80)
 	if err != nil {
@@ -624,7 +629,7 @@ func (e *Engine) pipeIn(c net.Conn) bool {
 		return false
 	}
 	mine := random(32)
-	c.Write(join(mine, mac(l.secret, []byte("back"), n, mine)))
+	c.Write(join(mine, mac(l.secret, []byte("back"), unhex(e.Me), n, mine)))
 	prk := mac(join(n, mine), l.secret)
 	s := newSec(c, expand(prk, "d s2c", 32), expand(prk, "d c2s", 32))
 	b, err := s.recv()
@@ -673,7 +678,8 @@ func (e *Engine) pipeOut(j *Job, l *Link, via *Net, to netip.AddrPort, kind stri
 	n := random(32)
 	c.Write(join(magic, []byte{'D'}, l.id, n, mac(l.secret, []byte("data"), n)))
 	r, err := readN(c, 64)
-	if err != nil || string(r[32:]) != string(mac(l.secret, []byte("back"), n, r[:32])) {
+	// It says who answers: behind some routers an address leads back to this very device.
+	if err != nil || string(r[32:]) != string(mac(l.secret, []byte("back"), unhex(l.peer), n, r[:32])) {
 		return false
 	}
 	prk := mac(join(n, r[:32]), l.secret)

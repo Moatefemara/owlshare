@@ -224,7 +224,7 @@ public final class Engine {
         Link l = byId.get(Keys.hex(lid));
         if (l == null || !Keys.same(mac, Keys.hmac(l.secret, "data".getBytes(Keys.UTF8), n))) return false;
         byte[] mine = Keys.random(32);
-        Sec.writeFully(c, Keys.join(mine, Keys.hmac(l.secret, "back".getBytes(Keys.UTF8), n, mine)));
+        Sec.writeFully(c, Keys.join(mine, Keys.hmac(l.secret, "back".getBytes(Keys.UTF8), Keys.unhex(me), n, mine)));
         byte[] prk = Keys.hmac(Keys.join(n, mine), l.secret);
         final Sec s = new Sec(c, Keys.expand(prk, "d s2c", 32), Keys.expand(prk, "d c2s", 32));
         Json.Obj o = Json.parseObj(new String(Link.bytes(s.recv()), Keys.UTF8));
@@ -249,7 +249,8 @@ public final class Engine {
             byte[] n = Keys.random(32);
             Sec.writeFully(c, Keys.join(Link.MAGIC, new byte[]{'D'}, l.id, n, Keys.hmac(l.secret, "data".getBytes(Keys.UTF8), n)));
             byte[] r = Sec.readFully(c, 64), m = java.util.Arrays.copyOf(r, 32);
-            if (!Keys.same(java.util.Arrays.copyOfRange(r, 32, 64), Keys.hmac(l.secret, "back".getBytes(Keys.UTF8), n, m))) return false;
+            // It says who answers: behind some routers an address leads back to this very device.
+            if (!Keys.same(java.util.Arrays.copyOfRange(r, 32, 64), Keys.hmac(l.secret, "back".getBytes(Keys.UTF8), Keys.unhex(l.peer), n, m))) return false;
             byte[] prk = Keys.hmac(Keys.join(n, m), l.secret);
             Sec s = new Sec(c, Keys.expand(prk, "d c2s", 32), Keys.expand(prk, "d s2c", 32));
             s.send(ByteBuffer.wrap(Json.obj().set("id", j.id).set("out", j.out()).set("k", kind).toString().getBytes(Keys.UTF8)));
