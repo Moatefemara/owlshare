@@ -151,13 +151,18 @@ function Sky({ s, multi, setMulti }) {
   const now = useRef({}); now.current = { G, peers, jobs, big, web: s.web }
   useEffect(() => {
     let on = true, t0 = performance.now(), bits = []
-    let drawn = 0
+    let drawn = 0, last = 0, pace = 16, weak = false
     const paint = t => {
       if (!on) return
-      // Thirty a second look the same here, and leave the phone's strength for the transfer.
+      const c = cv.current, { G, peers, jobs, big } = now.current
+      // A phone that can't keep up with its own screen keeps its strength for the transfer: the picture goes still.
+      if (!jobs.length) weak = false
+      else if (!weak && last) { pace += (Math.min(200, t - last) - pace) * .12; weak = pace > 42 }
+      if (!jobs.length) pace = 16
+      last = t
+      // Thirty a second look the same here.
       if (t - drawn < 30) return requestAnimationFrame(paint)
       drawn = t
-      const c = cv.current, { G, peers, jobs, big } = now.current
       if (c && !document.hidden) {
         const r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight
         if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r) }
@@ -170,13 +175,13 @@ function Sky({ s, multi, setMulti }) {
           if (b <= a) return
           const js = jobs.filter(j => j.peer === p.id)
           g.strokeStyle = js.length ? 'rgba(233,235,238,.5)' : 'rgba(85,90,98,.6)'; g.lineWidth = 1.3; g.setLineDash(js.length || p.on ? [] : [2, 6]); g.beginPath(); g.moveTo(G.cx + ux * a, G.cy + uy * a); g.lineTo(G.cx + ux * b, G.cy + uy * b); g.stroke(); g.setLineDash([])
-          for (const j of js) if (j.state === 'run' && j.speed > 0) {
+          for (const j of js) if (!weak && j.state === 'run' && j.speed > 0) {
             const n = 5 + Math.min(9, Math.log2(1 + j.speed / 2e6) * 1.4), v = .35 + Math.min(1.5, j.speed / 9e7)
             for (let q = 0; q < n; q++) { let k = ((t / 1000 * v + q / n) % 1); if (!j.out) k = 1 - k; g.fillStyle = `rgba(246,247,248,${.35 + .65 * Math.sin(k * Math.PI)})`; g.beginPath(); g.arc(G.cx + ux * (a + (b - a) * k), G.cy + uy * (a + (b - a) * k), 1.6 + 1.5 * Math.sin(k * Math.PI), 0, 7); g.fill() }
           }
         })
       }
-      requestAnimationFrame(paint)
+      weak ? setTimeout(() => { last = 0; requestAnimationFrame(paint) }, 900) : requestAnimationFrame(paint)
     }
     requestAnimationFrame(paint)
     return () => { on = false }
@@ -590,5 +595,7 @@ function Root() {
 
 // A WebView that was never updated leaves no space between things in a row.
 { const x = document.createElement('div'); x.style.cssText = 'position:absolute;display:flex;flex-direction:column;row-gap:9px;visibility:hidden'; x.innerHTML = '<i></i><i></i>'; document.body.append(x); if (x.offsetHeight < 9) document.documentElement.classList.add('old'); x.remove() }
+// The owl blinks now and then; between blinks nothing is drawn for it.
+setInterval(() => { if (document.hidden) return; const c = document.documentElement.classList; c.add('blink'); setTimeout(() => c.remove('blink'), 300) }, 5400)
 render(html`<${Root}/>`, document.getElementById('app'))
 if (window.Owl) window.Owl.ready()
