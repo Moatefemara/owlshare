@@ -70,7 +70,7 @@ const blob = (p, n) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.
 
 async function main() {
   const T = fs.mkdtempSync('/tmp/owl-'), SRC = T + '/مشروع الفيلا'
-  for (let i = 0; i < 600; i++) blob(`${SRC}/صور الموقع/صورة ${i}.jpg`, 3000 + i * 7)
+  for (let i = 0; i < 600; i++) blob(`${SRC}/لوحات الموقع/لوحة ${i}.dwg`, 3000 + i * 7)
   blob(SRC + '/اللوحات/الدور الأول.dwg', 90e6); blob(SRC + '/اللوحات/الواجهة.pdf', 4 << 20); blob(SRC + '/فاضي.txt', 0); blob(SRC + '/بايت.bin', 1); fs.mkdirSync(SRC + '/فولدر فاضي/جواه فاضي', { recursive: true })
   const ph = new Phone(execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1], 47850, 9222), sdk = ph.sdk()
   console.log('Android', ph.sh('getprop ro.build.version.release').trim(), 'sdk', sdk, 'webview', (ph.sh('dumpsys webviewupdate').match(/Current WebView package.*?: (.*)/) || [])[1])
@@ -79,7 +79,7 @@ async function main() {
   ph.adb('install', APK); check('installs', true); if (sdk > 33) ph.sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
   try { ph.adb('logcat', '-c') } catch { }
   ph.start()
-  for (let i = 0; i < 4; i++) fs.writeFileSync(path.join(OUT, `00-splash${i}.png`), execFileSync('adb', ['-s', ph.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }))
+  for (let i = 0; i < 8; i++) fs.writeFileSync(path.join(OUT, `00-splash${i}.png`), execFileSync('adb', ['-s', ph.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }))
   await ph.look(); await sleep(1500); const wv = +await ph.ev("navigator.userAgent.match(/Chrome\\/(\\d+)/)[1]"); if (wv < 88) { await ph.press('كمّل كده', 15).then(() => check('says that an old WebView needs updating', true), e => check('says that an old WebView needs updating', false, e.message)) } await ph.shot('01-home')
   let s = await ph.state(); console.log('phone', s.me, s.nets, s.can, s.perm, s.roots)
   check('sees its network', s.nets.length > 0); check('has a place to save', s.me.free > 0)
@@ -124,7 +124,7 @@ async function main() {
   await ph.tapText('ملفات وفولدرات'); await sleep(400); await ph.shot('07-places'); await ph.tapText('تطبيقات'); await sleep(1200); await ph.shot('08-apps'); await ph.ev('shut()')
   await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا'] }); await sleep(1200); await ph.shot('09-ready')
   await lap.api('trust', { id: me.id, on: true }); j = (await ph.api('send', { to: [id] }))[0]
-  await ph.shot('10-sending'); r = await settled(ph, j, 180); b = tree(T + '/lap/OWLSHARE/مشروع الفيلا')
+  await until(async () => { const x = await job(ph, x => x.id === j); return x && (x.done > x.bytes * .4 || /done|fail|stop|no/.test(x.state)) }, 60, 'the middle').catch(() => {}); await ph.shot('10-sending'); await ph.tap('nav button', 1); await ph.shot('10-sending-list'); await ph.tap('nav button', 0); r = await settled(ph, j, 180); b = tree(T + '/lap/OWLSHARE/مشروع الفيلا')
   check('phone to laptop, identical', r.state === 'done' && same(a, b), r.state, r.why, diff(a, b), (r.bytes / (r.ended - r.began) / 1000).toFixed(1) + ' MB/s')
 
   // An app from the phone, and something shared from another app.
@@ -140,7 +140,7 @@ async function main() {
   check('stays up in the background', /isForeground=true/.test(ph.sh(`dumpsys activity services ${PKG}`)))
   blob(T + '/تقرير.pdf', 30e6); j = await give([T + '/تقرير.pdf']); await sleep(2500)
   const nt = ph.sh('dumpsys notification --noredact'); check('asks with a notification', nt.includes('عايز يبعتلك'), (nt.match(/android.text=String \((.*?)\)/g) || []).slice(0, 4).join(' | '))
-  ph.sh('cmd statusbar expand-notifications'); await ph.shot('12-notification')
+  ph.sh('cmd statusbar expand-notifications'); await sleep(3500); await ph.shot('12-notification')
   try { await ph.press('استلم', 12) } catch { console.log('no button in sight; opened from the app'); ph.sh('cmd statusbar collapse'); ph.start(); await ph.tapText('استلم') }
   r = await settled(lap, j, 60); check('accepted from the notification', r.state === 'done', r.state); ph.sh('cmd statusbar collapse'); check('identical', ph.sh(`sha256sum '${save}/تقرير.pdf'`).startsWith(hash(T + '/تقرير.pdf')))
 

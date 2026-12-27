@@ -124,6 +124,8 @@ const Qr = ({ t }) => {
   }, [t])
   return html`<div class="qr" role="img" aria-label="كود للمسح"><svg viewBox=${`0 0 ${d[0]} ${d[0]}`} shape-rendering="crispEdges"><path d=${d[1]} fill="#0e0f11"/></svg></div>`
 }
+// A place the way people know it: the phone's own storage has no name worth showing.
+const placeOf = p => p.replace(/^\/storage\/emulated\/\d+\//, '').replace(/^\/storage\/[0-9A-F]{4}-[0-9A-F]{4}\//i, 'SD/')
 const Busy = ({ t }) => html`<div class="busy"><span class="spin"></span>${t}</div>`
 
 // ---- the sky
@@ -502,7 +504,7 @@ function Settings({ s }) {
   const row = (n, a, b, end, f) => html`<${f ? 'button' : 'div'} class="row" onClick=${f}><${I} n=${n}/><div class="t"><b>${a}</b>${b && html`<small>${b}</small>`}</div>${end}</${f ? 'button' : 'div'}>`
   const nx = html`<${I} n="next"/>`
   return html`<div class="page"><div class="card list">${row(devIcon(s.me.type), html`<bdi>${s.me.name}</bdi>`, 'الاسم اللي الأجهزة التانية بتشوفه', html`<${I} n="edit"/>`, () => open_('name'))}
-    ${row('dir', 'مكان الحفظ', html`<bdi class="ltr" style="overflow-wrap:anywhere">${s.me.save}</bdi>، فاضي <bdi>${sizeOf(s.me.free)}</bdi>`, nx, () => c.native ? ask('choose-save') : s.perm.files === 'yes' ? open_('save') : ask('perm', { k: 'files' }))}</div>
+    ${row('dir', 'مكان الحفظ', html`<bdi class="ltr" style="overflow-wrap:anywhere">${placeOf(s.me.save)}</bdi>، فاضي <bdi>${sizeOf(s.me.free)}</bdi>`, nx, () => c.native ? ask('choose-save') : s.perm.files === 'yes' ? open_('save') : ask('perm', { k: 'files' }))}</div>
     <div class="lab">الاستلام</div><div class="card list">${row('shield', 'الأجهزة الموثوقة تبعت على طول', 'من غير ما أسألك كل مرة', html`<${Sw} on=${st.auto !== false} label="استلام تلقائي من الموثوقين" set=${v => set('auto', v)}/>`)}
       ${c.bg && row('bolt', 'يفضل جاهز يستلم في الخلفية', 'هيفضل فيه إشعار صغير طول ما هو شغال', html`<${Sw} on=${!!st.bg} label="يفضل جاهز في الخلفية" set=${v => set('bg', v)}/>`)}
       ${row('eye', 'اخفي الجهاز ده', 'محدش يشوفه إلا اللي معاه الكود', html`<${Sw} on=${!!st.hidden} label="اخفي الجهاز" set=${v => set('hidden', v)}/>`)}</div>
