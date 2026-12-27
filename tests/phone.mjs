@@ -74,7 +74,7 @@ async function main() {
   blob(SRC + '/اللوحات/الدور الأول.dwg', 90e6); blob(SRC + '/اللوحات/الواجهة.pdf', 4 << 20); blob(SRC + '/فاضي.txt', 0); blob(SRC + '/بايت.bin', 1); fs.mkdirSync(SRC + '/فولدر فاضي/جواه فاضي', { recursive: true })
   const ph = new Phone(execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1], 47850, 9222), sdk = ph.sdk()
   console.log('Android', ph.sh('getprop ro.build.version.release').trim(), 'sdk', sdk, 'webview', (ph.sh('dumpsys webviewupdate').match(/Current WebView package.*?: (.*)/) || [])[1])
-  ph.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; svc power stayon true; wm dismiss-keyguard'); ph.sh('settings put global device_name "موبايل محمد"')
+  ph.sh('settings put global owlshare_look 1; settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; svc power stayon true; wm dismiss-keyguard'); ph.sh('settings put global device_name "موبايل محمد"')
   try { ph.adb('uninstall', PKG) } catch { }
   ph.adb('install', APK); check('installs', true); if (sdk > 33) ph.sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
   try { ph.adb('logcat', '-c') } catch { }
@@ -168,7 +168,7 @@ async function main() {
   await ph.api('direct', { on: true }); const d = await until(async () => { const d = (await ph.state()).direct; return d.state !== 'start' && d.state !== 'off' && d }, 90, 'the direct link').catch(e => ({ state: e.message })); console.log('direct link here:', JSON.stringify(d)); check('a direct link stands or says why not', d.state === 'on' && d.ssid || d.state === 'fail' && d.why); await ph.tap('header .icon', 0); await ph.shot('17-direct'); await ph.ev('shut()'); await ph.api('direct', { on: false })
 
   if (SECOND) {
-    const p2 = new Phone(SECOND, 47860, 9223); p2.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; svc power stayon true; wm dismiss-keyguard'); try { p2.adb('uninstall', PKG) } catch { }
+    const p2 = new Phone(SECOND, 47860, 9223); p2.sh('settings put global owlshare_look 1; settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; svc power stayon true; wm dismiss-keyguard'); try { p2.adb('uninstall', PKG) } catch { }
     p2.adb('install', APK); p2.sh(`settings put global device_name "موبايل سارة"; pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); p2.start(); await p2.look(); await sleep(1500); p2.adb('forward', 'tcp:47860', 'tcp:47800')
     await ph.tap('nav button', 0); const i2 = await dial(ph, '10.0.2.2:47860'); check('phone meets phone', !!i2)
     await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا', save + '/Chrome.apk'].filter(x => ph.sh(`ls -d '${x}' 2>/dev/null; true`)) }); await sleep(800); j = (await ph.api('send', { to: [i2] }))[0]
