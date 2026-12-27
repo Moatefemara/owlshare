@@ -202,3 +202,4 @@ h3.name{display:flex;gap:6px;min-width:0}h3.name bdi{overflow:hidden;text-overfl
 .old .b>*+*,.old .b>span:first-child{margin-right:9px}.old .b>.i:first-child{margin-left:9px}.old .b>.i:first-child+*{margin-right:0}.old .chip>.i:first-child{margin-left:5px}
 .old .pair{margin:-5px}.old .pair>*{margin:5px}.old .facts>*{margin-left:16px}.old .acts>*{margin:0 0 6px 8px}
 .old nav button>*+*{margin-top:3px}.old .dev>*+*{margin-top:5px}.old .dock>*+*{margin-top:10px}.old .page>*+*{margin-top:12px}.old .body>*+*{margin-top:14px}
+.old h3.name bdi{text-overflow:clip;padding-left:4px}
