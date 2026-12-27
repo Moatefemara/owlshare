@@ -29,6 +29,7 @@ type Recv struct {
 	have     []bool
 	acks     []int32
 	dirty    bool
+	over     bool // all in place: nothing left to remember
 	savedAt  time.Time
 	broken   map[int32]bool
 	placed   map[int32]bool
@@ -691,9 +692,10 @@ func (r *Recv) finish(theirs []any, cut bool) {
 	}
 	r.failed = append(r.failed, theirs...)
 	p := append([]string{}, r.places...)
-	r.mu.Unlock()
+	r.over = true
 	os.Remove(r.jotPath(".json"))
 	os.Remove(r.jotPath(".man"))
+	r.mu.Unlock()
 	r.e.env.Arrived(p)
 }
 
@@ -708,7 +710,7 @@ func (r *Recv) closeFiles() {
 
 // jotDown remembers how far this got. The lock is held.
 func (r *Recv) jotDown(now bool) {
-	if !r.dirty || r.list == nil || r.stage == "" || !live(r.state) && r.state != Held || !now && time.Since(r.savedAt) < 1500*time.Millisecond {
+	if r.over || !r.dirty || r.list == nil || r.stage == "" || !live(r.state) && r.state != Held || !now && time.Since(r.savedAt) < 1500*time.Millisecond {
 		return
 	}
 	r.savedAt, r.dirty = time.Now(), false

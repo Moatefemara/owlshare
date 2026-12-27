@@ -26,7 +26,7 @@ public final class Recv extends Job {
     private final BitSet have = new BitSet();
     private int nhave;
     private Json.Arr acks = new Json.Arr();
-    private volatile boolean dirty;
+    private volatile boolean dirty, over;
     private long savedAt;
     private final HashSet<Integer> broken = new HashSet<Integer>();
     private final HashSet<Integer> out = new HashSet<Integer>();
@@ -403,8 +403,11 @@ public final class Recv extends Job {
             new File(save, PART).delete();
         }
         if (theirs != null) synchronized (failed) { failed.addAll(theirs); }
-        jot(".json").delete();
-        jot(".man").delete();
+        synchronized (jotting) {
+            over = true;
+            jot(".json").delete();
+            jot(".man").delete();
+        }
         ArrayList<File> l = new ArrayList<File>();
         for (String s : places) l.add(new File(s));
         e.env.arrived(l);
@@ -418,8 +421,12 @@ public final class Recv extends Job {
     void closeFiles() { synchronized (open) { for (Open o : open.values()) Send.shut(o.ch); open.clear(); } }
 
     /** Remembers how far this got. */
-    void jot(boolean now) {
-        if (!dirty || m == null || stage == null || !live() && state != HELD) return;
+    void jot(boolean now) { synchronized (jotting) { jotDown(now); } }
+
+    private final Object jotting = new Object();
+
+    private void jotDown(boolean now) {
+        if (over || !dirty || m == null || stage == null || !live() && state != HELD) return;
         long t = System.currentTimeMillis();
         if (!now && t - savedAt < 1500) return;
         savedAt = t;
