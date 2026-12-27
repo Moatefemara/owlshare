@@ -261,7 +261,7 @@ public final class Web {
         if (n < 0 || rel == null) { say(out, "411 No", "text/plain", new byte[0]); return false; }
         File save = e.env.save();
         save.mkdirs();
-        if (save.getUsableSpace() < n + (8L << 20)) { say(out, "507 Full", "application/json", "{\"why\":\"space\"}".getBytes(Keys.UTF8)); return false; }
+        if (Store.room(save) < n + (8L << 20)) { say(out, "507 Full", "application/json", "{\"why\":\"space\"}".getBytes(Keys.UTF8)); return false; }
         if (n > e.env.maxFile(save)) { say(out, "507 Full", "application/json", "{\"why\":\"fat\"}".getBytes(Keys.UTF8)); return false; }
         String[] w = rel.split("/");
         StringBuilder in2 = new StringBuilder();

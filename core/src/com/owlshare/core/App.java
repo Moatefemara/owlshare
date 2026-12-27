@@ -54,7 +54,7 @@ public final class App {
     public Json.Obj state() {
         Json.Obj s = Json.obj();
         File save = e.env.save();
-        s.set("me", Json.obj().set("name", e.name()).set("id", e.me).set("type", e.env.type()).set("os", e.env.os()).set("save", save.getPath()).set("free", save.exists() ? save.getUsableSpace() : save.getParentFile() == null ? 0L : save.getParentFile().getUsableSpace()).set("port", (long) e.port));
+        s.set("me", Json.obj().set("name", e.name()).set("id", e.me).set("type", e.env.type()).set("os", e.env.os()).set("save", save.getPath()).set("free", Store.room(save)).set("port", (long) e.port));
         Json.Arr nets = new Json.Arr();
         for (Env.Net n : e.env.nets()) nets.add(Json.obj().set("k", n.kind).set("a", n.addr.getHostAddress()));
         s.set("nets", nets);

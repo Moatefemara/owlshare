@@ -21,6 +21,12 @@ public final class Store {
         past = p instanceof Json.Arr ? (Json.Arr) p : new Json.Arr();
     }
 
+    /** The space left where this folder is or would be. */
+    public static long room(File d) {
+        for (File f = d; f != null; f = f.getParentFile()) { long n = f.getUsableSpace(); if (n > 0 || f.canWrite()) return n; }
+        return 0;
+    }
+
     public static String read(File f) throws IOException { return new String(bytes(f), Keys.UTF8); }
 
     public static byte[] bytes(File f) throws IOException {

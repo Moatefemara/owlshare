@@ -85,15 +85,14 @@ async function main() {
   const lap = new Laptop(T + '/lap', 'لاب المكتب'); await lap.start()
   // Meeting by address, as the emulator hides behind its own router.
   await ph.api('look', { on: true }); const id = await ph.api('dial', { at: '10.0.2.2:47800' }); check('meets the laptop', id && (await ph.state()).peers.some(p => p.id === id)); await ph.shot('02-met')
-  if (sdk < 30) for (const p of ['WRITE', 'READ']) ph.sh(`pm grant ${PKG} android.permission.${p}_EXTERNAL_STORAGE`)
 
   // Laptop to phone: with nothing allowed but what Android gives every app.
   const me = (await lap.state()).peers.find(p => p.on) || (await until(async () => (await lap.state()).peers[0], 10, 'phone seen by laptop'))
   const give = async (paths) => { for (const p of paths) await lap.api('add', { paths: [p] }); await sleep(500); return (await lap.api('send', { to: [me.id] }))[0] }
   let j = await give([SRC]); await until(async () => (await ph.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question'); await ph.shot('03-offer')
   const sas = (await job(ph, x => x.id === j)).sas; check('same number on both', sas && sas === (await job(lap, x => x.id === j)).sas)
-  if (sdk >= 33) setTimeout(() => ph.press('allow', 20).catch(() => { }), 1500)
-  await ph.tapText('استلم'); let r = await settled(lap, j, 180), save = (await ph.state()).me.save
+  await ph.tapText('استلم'); if (sdk < 30 || sdk >= 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message))
+  let r = await settled(lap, j, 180), save = (await ph.state()).me.save
   await sleep(500); let rj = await job(ph, x => x.id === j)
   let a = tree(SRC), b = droidTree(ph, save + '/مشروع الفيلا')
   check('laptop to phone, a folder as it is', r.state === 'done' && rj.state === 'done' && same(a, b), r.state, r.why, Object.keys(b).length + '/' + Object.keys(a).length, diff(a, b), (r.bytes / (rj.ended - rj.began) / 1000).toFixed(1) + ' MB/s')

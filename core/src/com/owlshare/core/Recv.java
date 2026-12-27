@@ -91,7 +91,7 @@ public final class Recv extends Job {
         if (m == null) return "";
         File d = e.env.save();
         d.mkdirs();
-        long free = d.getUsableSpace(), lim = e.env.maxFile(d);
+        long free = Store.room(d), lim = e.env.maxFile(d);
         need = Math.max(0, bytes - doneBytes + (8L << 20) - free);
         if (lim < Long.MAX_VALUE) for (int i = 0; i < m.n; i++) if (m.size[i] > lim) return "fat";
         return need > 0 ? "space" : "";
@@ -211,7 +211,7 @@ public final class Recv extends Job {
     private Wall wall(IOException x) {
         String s = String.valueOf(x.getMessage()).toLowerCase(java.util.Locale.ROOT);
         if (s.contains("efbig") || s.contains("too large")) return new Wall("fat", x);
-        if (s.contains("enospc") || s.contains("no space") || s.contains("not enough space") || s.contains("quota") || save.getUsableSpace() < (4L << 20)) return new Wall("space", x);
+        if (s.contains("enospc") || s.contains("no space") || s.contains("not enough space") || s.contains("quota") || Store.room(save) < (4L << 20)) return new Wall("space", x);
         return new Wall("write", x);
     }
 
