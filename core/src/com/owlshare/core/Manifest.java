@@ -207,6 +207,8 @@ public final class Manifest {
         int dot = r.indexOf('.');
         String stem = (dot < 0 ? r : r.substring(0, dot)).trim().toLowerCase(java.util.Locale.ROOT);
         for (String d : DEVICES) if (d.equals(stem)) { r = "_" + r; break; }
+        // The folder where unfinished work waits is nobody else's.
+        if (r.toLowerCase(java.util.Locale.ROOT).startsWith(Recv.PART)) r = "_" + r;
         return cut(r, maxBytes);
     }
 

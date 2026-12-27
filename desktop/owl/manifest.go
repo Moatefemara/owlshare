@@ -207,6 +207,10 @@ func safe(s string, max int) string {
 	if devices[strings.ToLower(strings.TrimSpace(stem))] {
 		t = "_" + t
 	}
+	// The folder where unfinished work waits is nobody else's.
+	if strings.HasPrefix(strings.ToLower(t), partDir) {
+		t = "_" + t
+	}
 	return cutName(t, max)
 }
 
