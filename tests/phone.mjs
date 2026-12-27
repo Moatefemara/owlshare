@@ -74,25 +74,25 @@ async function main() {
   blob(SRC + '/اللوحات/الدور الأول.dwg', 90e6); blob(SRC + '/اللوحات/الواجهة.pdf', 4 << 20); blob(SRC + '/فاضي.txt', 0); blob(SRC + '/بايت.bin', 1); fs.mkdirSync(SRC + '/فولدر فاضي/جواه فاضي', { recursive: true })
   const ph = new Phone(execSync('adb devices').toString().match(/^(emulator-\d+)\s+device/m)[1], 47850, 9222), sdk = ph.sdk()
   console.log('Android', ph.sh('getprop ro.build.version.release').trim(), 'sdk', sdk, 'webview', (ph.sh('dumpsys webviewupdate').match(/Current WebView package.*?: (.*)/) || [])[1])
-  ph.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; svc power stayon true; wm dismiss-keyguard')
+  ph.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; svc power stayon true; wm dismiss-keyguard'); ph.sh('settings put global device_name "موبايل محمد"')
   try { ph.adb('uninstall', PKG) } catch { }
-  ph.adb('install', APK); check('installs', true)
+  ph.adb('install', APK); check('installs', true); if (sdk > 33) ph.sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`)
   try { ph.adb('logcat', '-c') } catch { }
   ph.start()
-  await sleep(300); await ph.shot('00-splash')
+  for (let i = 0; i < 4; i++) fs.writeFileSync(path.join(OUT, `00-splash${i}.png`), execFileSync('adb', ['-s', ph.s, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }))
   await ph.look(); await sleep(1500); const wv = +await ph.ev("navigator.userAgent.match(/Chrome\\/(\\d+)/)[1]"); if (wv < 88) { await ph.press('كمّل كده', 15).then(() => check('says that an old WebView needs updating', true), e => check('says that an old WebView needs updating', false, e.message)) } await ph.shot('01-home')
   let s = await ph.state(); console.log('phone', s.me, s.nets, s.can, s.perm, s.roots)
   check('sees its network', s.nets.length > 0); check('has a place to save', s.me.free > 0)
   const lap = new Laptop(T + '/lap', 'لاب المكتب'); await lap.start()
   // Meeting by address, as the emulator hides behind its own router.
-  await ph.api('look', { on: true }); const id = await ph.api('dial', { at: '10.0.2.2:47800' }); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
+  await ph.api('look', { on: true }); const dial = async (who, at) => { for (let i = 0; ; i++) try { return await who.api('dial', { at }) } catch (e) { if (i > 4) throw e; await sleep(2500) } }, id = await dial(ph, '10.0.2.2:47800'); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
 
   // Laptop to phone: with nothing allowed but what Android gives every app.
   const me = (await lap.state()).peers.find(p => p.on) || (await until(async () => (await lap.state()).peers[0], 10, 'phone seen by laptop'))
   const give = async (paths) => { for (const p of paths) await lap.api('add', { paths: [p] }); await sleep(500); return (await lap.api('send', { to: [me.id] }))[0] }
   let j = await give([SRC]); await until(async () => (await ph.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question'); await ph.shot('03-offer')
   const sas = (await job(ph, x => x.id === j)).sas; check('same number on both', sas && sas === (await job(lap, x => x.id === j)).sas)
-  await ph.tapText('استلم'); if (sdk < 30 || sdk >= 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message))
+  await ph.tapText('استلم'); if (sdk < 30 || sdk === 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message))
   let r = await settled(lap, j, 180), save = (await ph.state()).me.save
   await sleep(500); let rj = await job(ph, x => x.id === j)
   let a = tree(SRC), b = droidTree(ph, save + '/مشروع الفيلا')
@@ -168,7 +168,7 @@ async function main() {
   if (SECOND) {
     const p2 = new Phone(SECOND, 47860, 9223); p2.sh('settings put global owlshare_look 1; settings put system screen_off_timeout 1800000; svc power stayon true; wm dismiss-keyguard'); try { p2.adb('uninstall', PKG) } catch { }
     p2.adb('install', APK); p2.start(); await p2.look(); await sleep(1500); p2.adb('forward', 'tcp:47860', 'tcp:47800')
-    await ph.tap('nav button', 0); const i2 = await ph.api('dial', { at: '10.0.2.2:47860' }); check('phone meets phone', !!i2)
+    await ph.tap('nav button', 0); const i2 = await dial(ph, '10.0.2.2:47860'); check('phone meets phone', !!i2)
     await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا', save + '/فيلم.mp4'] }); await sleep(800); j = (await ph.api('send', { to: [i2] }))[0]
     await until(async () => (await p2.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question on the second phone'); await p2.shot('18-second-asks'); await p2.tapText('استلم'); await sleep(1200); await ph.shot('19-phone-to-phone'); await p2.shot('20-second-gets')
     r = await settled(ph, j, 300); const s2 = (await p2.state()).me.save; b = droidTree(p2, s2 + '/مشروع الفيلا'); check('phone to phone, identical', r.state === 'done' && same(a, b) && p2.sh(`sha256sum '${s2}/فيلم.mp4'`).startsWith(hash(T + '/فيلم.mp4')), r.state, r.why, diff(a, b), (r.bytes / (r.ended - r.began) / 1000).toFixed(1) + ' MB/s between two emulators')
