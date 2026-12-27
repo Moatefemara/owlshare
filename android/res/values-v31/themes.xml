@@ -1,0 +1,14 @@
+<resources>
+    <!-- The phone's own opening picture, in the same colours and with the same signature as the app's. -->
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:colorBackground">@color/ink</item>
+        <item name="android:colorAccent">#E9EBEE</item>
+        <item name="android:colorControlHighlight">#22FFFFFF</item>
+        <item name="android:textColorHighlight">#556E737B</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">#0E0F10</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/by_brand</item>
+    </style>
+</resources>

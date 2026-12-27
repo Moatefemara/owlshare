@@ -1,0 +1,14 @@
+/build/
+/out/
+*.apk
+*.exe
+*.p12
+*.jks
+*.keystore
+pass.txt
+signing/
+node_modules/
+desktop/web/
+*.class
+*.syso
+javac.*.args

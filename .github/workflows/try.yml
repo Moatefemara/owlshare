@@ -1,0 +1,86 @@
+name: Build and try
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+concurrency: { group: try-${{ github.ref }}, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: desktop/go.sum }
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - run: tests/make.sh && tools/desktop.sh && cp build/OWLSHARE.exe build/plain.exe && tools/android.sh build/plain.exe
+      - name: Sign for the tests with a key made here and thrown away
+        run: |
+          keytool -genkeypair -keystore /tmp/k.p12 -storepass testing -alias t -dname CN=test -keyalg RSA -validity 30
+          $ANDROID_HOME/build-tools/35.0.0/apksigner sign --ks /tmp/k.p12 --ks-pass pass:testing --out build/OWLSHARE-test.apk build/OWLSHARE-unsigned.apk
+          tar cf build/all.tar build/core build/jvm build/owlshare-linux build/plain.exe build/OWLSHARE.exe build/OWLSHARE-unsigned.apk build/OWLSHARE-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: build, path: build/all.tar, retention-days: 14 }
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { include: [ { api: 26, target: google_apis }, { api: 29, target: google_apis }, { api: 33, target: google_apis }, { api: 35, target: google_apis, second: true }, { api: 36, target: google_apis } ] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: build }
+      - run: |
+          tar xf all.tar; echo "$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)" >> $GITHUB_PATH
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -q ffmpeg imagemagick > /dev/null; tests/pics.sh /tmp/pics
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { PICS: /tmp/pics }
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 3072M
+          disk-size: 6000M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: tests/phones.sh build/OWLSHARE-test.apk out ${{ matrix.second && 'second' || '' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'phone-${{ matrix.api }}', path: out, retention-days: 14 }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/download-artifact@v4
+        with: { name: build }
+      - run: tar xf all.tar; node tests/win.mjs out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: windows, path: out, retention-days: 14 }
+  engines:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: desktop/go.sum }
+      - run: tests/make.sh; sudo -E env "PATH=$PATH" "GOPATH=$(go env GOPATH)" tests/all.sh

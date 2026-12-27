@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>OWLSHARE</title>
+<style>@font-face{font-family:Plex;font-weight:400;src:url(/page/plex-regular.woff2)}@font-face{font-family:Plex;font-weight:600;src:url(/page/plex-semibold.woff2)}
+*{box-sizing:border-box;margin:0}body{background:#121315;color:#f6f7f8;font:400 16px/1.6 Plex,system-ui,sans-serif;padding:20px 16px 60px;max-width:620px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}header img{width:64px;margin:-6px}header b{direction:ltr;font-size:21px;font-weight:600}header i{font-style:normal;color:#8e949b}header small{display:block;color:#9da3ab;font-size:13.5px}
+section{background:#1b1d20;border-radius:18px;padding:18px;margin-bottom:14px}h2{font-size:17px;font-weight:600;margin-bottom:4px}p,small{color:#9da3ab;font-size:14px}
+.r{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #26292d;color:inherit;text-decoration:none}.r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext;text-align:start}.r em{font-style:normal;color:#9da3ab;font-size:13px;direction:ltr}
+button,.b{font:600 15px Plex,sans-serif;border:0;border-radius:14px;padding:13px 18px;background:#26292d;color:#e9ebee;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}.p{background:#e9ebee;color:#0e0f11}.two{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.two>*{flex:1;min-width:130px}
+.bar{height:8px;border-radius:4px;background:#26292d;margin:14px 0 8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#e9ebee;transition:width .2s}
+textarea{width:100%;min-height:90px;background:#0e0f11;border:1.5px solid #26292d;border-radius:14px;color:inherit;font:inherit;padding:12px 14px;margin-top:12px;unicode-bidi:plaintext;resize:vertical}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e0f11;border-radius:12px;padding:12px;margin-top:10px;font:inherit;unicode-bidi:plaintext;user-select:all}
+.by{width:120px;display:block;margin:26px auto 0}[hidden]{display:none!important}input[type=file]{display:none}.drag{outline:2.5px dashed #e9ebee;outline-offset:6px}</style></head>
+<body><header><img src="/page/owl.svg" alt=""><div><b>OWL<i>SHARE</i></b><small id="who"></small></div></header>
+<section id="down" hidden><h2>للتنزيل</h2><p id="sum"></p><div id="list" style="margin-top:12px"></div><div class="two"><button class="p" id="all">نزّل الكل</button><a class="b" id="zip" href="all.zip" hidden>نزّلهم في ملف واحد</a></div></section>
+<section id="words" hidden><h2>كلام اتبعتلك</h2><pre id="txt"></pre><div class="two"><button id="cp">انسخ</button></div></section>
+<section id="up"><h2>ابعت</h2><p>اللي تختاره بيتبعت على طول.</p><div class="two"><label class="b p">ملفات<input type="file" id="fs" multiple></label><label class="b" id="fdl">فولدر<input type="file" id="fd" webkitdirectory></label></div>
+<div id="going" hidden><div class="bar"><i id="fill"></i></div><small id="st"></small></div>
+<textarea id="t" placeholder="أو اكتب كلام أو لينك"></textarea><div class="two"><button id="tb">ابعت الكلام</button></div></section>
+<img class="by" src="/page/by.png" alt="by OWLEMAR">
+<script>
+const $=i=>document.getElementById(i),size=b=>{const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1000&&i<4){b/=1000;i++}return(b>=100||!i?Math.round(b):b.toFixed(1))+' '+u[i]}
+const nm=n=>/[\u0590-\u08ff]/.test(n)?n.replace(/[0-9A-Za-z_()\-]+\.[A-Za-z0-9]+$/,'\u2066$&\u2069'):n
+let files=[]
+const load=()=>fetch('list').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{$('who').textContent=d.name;files=d.files;$('down').hidden=!files.length;$('words').hidden=!d.text;$('txt').textContent=d.text
+ const n=files.length;$('sum').textContent=(n===1?'ملف واحد':n===2?'ملفين':n<11?n+' ملفات':n+' ملف')+'، '+size(files.reduce((a,f)=>a+f.s,0));$('zip').hidden=n<2;$('all').hidden=n<1||n>60
+ const l=$('list');l.textContent='';for(const f of files.slice(0,300)){const a=document.createElement('a');a.className='r';a.href='f/'+f.i+'/'+encodeURIComponent(f.p.split('/').pop());a.download=f.p.split('/').pop();const s=document.createElement('span'),e=document.createElement('em');s.textContent=nm(f.p);e.textContent=size(f.s);a.append(s,e);l.append(a)}
+ if(n>300){const p=document.createElement('p');p.textContent='و'+(n-300)+' ملف كمان. نزّلهم في ملف واحد.';l.append(p)}}).catch(()=>{document.querySelectorAll('section').forEach(s=>s.hidden=true);$('who').textContent='الصفحة دي اتقفلت. اطلب من صاحب الجهاز يفتحها تاني.'})
+load();setInterval(()=>{if(!busy&&!document.hidden)load()},8000)
+$('all').onclick=async()=>{for(const a of document.querySelectorAll('.r')){a.click();await new Promise(f=>setTimeout(f,700))}}
+$('cp').onclick=()=>{const r=document.createRange();r.selectNodeContents($('txt'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');$('cp').textContent='اتنسخ'}
+let busy=false
+async function send(l){if(busy||!l.length)return;busy=true;$('going').hidden=false;const b=Math.random().toString(36).slice(2),all=l.reduce((a,f)=>a+f[1].size,0)||1;let done=0,bad='',first=true;const t0=Date.now()
+ for(const[p,f]of l){const r=await new Promise(ok=>{const x=new XMLHttpRequest();x.open('POST','up?p='+encodeURIComponent(p)+'&b='+b+'&t='+f.lastModified+(first?'&first=1':''));x.upload.onprogress=e=>{const d=done+e.loaded;$('fill').style.width=d/all*100+'%';$('st').textContent=size(d)+' / '+size(all)+'، '+size(d/Math.max(.2,(Date.now()-t0)/1000))+'/s'};x.onload=()=>ok(x);x.onerror=()=>ok(null);x.send(f)})
+  if(!r||r.status!==200){bad=r&&r.responseText.includes('space')?'المساحة خلصت على الجهاز التاني.':r&&r.responseText.includes('fat')?'الملف أكبر من اللي مكان الحفظ بيقبله.':'الاتصال اتقطع. جرّب تاني.';break}first=false;done+=f.size}
+ $('fill').style.width=bad?'0':'100%';$('st').textContent=bad||'اتبعت كله، '+size(done);busy=false}
+$('fs').onchange=e=>send([...e.target.files].map(f=>[f.name,f])).then(()=>e.target.value='')
+$('fd').onchange=e=>send([...e.target.files].map(f=>[f.webkitRelativePath||f.name,f])).then(()=>e.target.value='')
+if(!('webkitdirectory'in document.createElement('input'))||/iPhone|iPad/.test(navigator.userAgent))$('fdl').hidden=true
+$('tb').onclick=async()=>{const v=$('t').value;if(!v.trim())return;const r=await fetch('text',{method:'POST',body:v}).catch(()=>null);$('tb').textContent=r&&r.ok?'اتبعت':'جرّب تاني';if(r&&r.ok)$('t').value='';setTimeout(()=>$('tb').textContent='ابعت الكلام',2000)}
+addEventListener('dragover',e=>{e.preventDefault();$('up').classList.add('drag')});addEventListener('dragleave',()=>$('up').classList.remove('drag'));addEventListener('drop',e=>{e.preventDefault();$('up').classList.remove('drag');send([...e.dataTransfer.files].map(f=>[f.name,f]))})
+</script></body></html>

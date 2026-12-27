@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>OWLSHARE</title>
+<style>@font-face{font-family:Plex;font-weight:400;src:url(/page/plex-regular.woff2)}@font-face{font-family:Plex;font-weight:600;src:url(/page/plex-semibold.woff2)}
+*{box-sizing:border-box;margin:0}body{background:#0e0f10;color:#f6f7f8;font:400 16px/1.65 Plex,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center}
+.tile{width:140px;border-radius:26%;background:#121315;padding:8px}h1{direction:ltr;font-size:38px;font-weight:600;letter-spacing:.02em;margin:14px 0 4px}h1 i{font-style:normal;color:#8e949b}p{color:#9da3ab;max-width:360px}
+a.b{display:block;background:#e9ebee;color:#0e0f11;font-weight:600;border-radius:16px;padding:14px 22px;text-decoration:none;margin-top:22px;width:min(100%,340px)}a.q{background:#26292d;color:#e9ebee;margin-top:10px}
+small{display:block;font-weight:400;opacity:.7;font-size:13px}ol{text-align:start;color:#c6cad0;max-width:340px;margin:22px auto 0;padding-inline-start:22px}li{margin:7px 0}.by{width:130px;margin-top:38px}#x{display:contents}[hidden]{display:none!important}</style></head>
+<body><img class="tile" src="/page/owl.svg" alt=""><h1><b>OWL</b><i>SHARE</i></h1>
+<div id="on" hidden><p>انقل أي حاجة بين الموبايلات واللابات بأقصى سرعة، من غير نت ومن غير إعلانات.</p>
+<a class="b" id="apk" href="/OWLSHARE.apk" download>نزّل على الموبايل<small id="as"></small></a><a class="b q" id="exe" href="/OWLSHARE.exe" download hidden>نزّل على اللاب<small id="es"></small></a>
+<ol id="how"><li>لما التنزيل يخلص، افتح الملف.</li><li>لو أندرويد سألك، اسمح للمتصفح بتثبيت التطبيقات.</li><li>دوس «تثبيت» وافتح OWLSHARE.</li></ol><p id="ios" hidden>التطبيق لأندرويد وويندوز. على الآيفون اطلب من صاحب الجهاز يفتحلك «من المتصفح» وهتقدر تنزّل وتبعت من غير تطبيق.</p></div>
+<p id="off" hidden>ده جهاز شغال عليه OWLSHARE. افتح التطبيق وامسح الكود من جواه، أو اطلب من صاحب الجهاز يفتح «ابعت التطبيق».</p>
+<img class="by" src="/page/by.png" alt="by OWLEMAR">
+<script>const $=i=>document.getElementById(i),mb=n=>(n/1e6).toFixed(1)+' ميجا'
+fetch('/info').then(r=>r.json()).then(d=>{if(!d.app||!d.size&&!d.pc){$('off').hidden=false;return}$('on').hidden=false;$('as').textContent=mb(d.size);$('es').textContent='ويندوز، '+mb(d.pc)
+const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua),win=/Windows/.test(ua);$('exe').hidden=!d.pc||ios;$('apk').hidden=!d.size||ios;$('ios').hidden=!ios;$('how').hidden=ios||win
+if(win&&d.pc){$('exe').classList.remove('q');$('apk').classList.add('q');$('apk').before($('exe'))}}).catch(()=>{$('off').hidden=false})</script></body></html>

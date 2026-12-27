@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs><linearGradient id="b" x1="54" y1="24" x2="54" y2="86" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4A4F56"/><stop offset="1" stop-color="#24272B"/></linearGradient></defs>
+  <path d="M30 25 L43 34.5 Q54 31 65 34.5 L78 25 Q82 44 77 59 Q71 75 54 82 Q37 75 31 59 Q26 44 30 25 Z" fill="url(#b)" stroke="#7C828A" stroke-width="1.6"/>
+  <circle cx="42.5" cy="47" r="11" fill="#0E0F11" stroke="#E9EBEE" stroke-width="2.4"/>
+  <circle cx="65.5" cy="47" r="11" fill="#0E0F11" stroke="#E9EBEE" stroke-width="2.4"/>
+  <circle cx="42.5" cy="47" r="6.4" stroke="#8E949B" stroke-width="1.7"/>
+  <circle cx="65.5" cy="47" r="6.4" stroke="#8E949B" stroke-width="1.7"/>
+  <circle cx="42.5" cy="47" r="2.7" fill="#F4F5F7"/><circle cx="65.5" cy="47" r="2.7" fill="#F4F5F7"/>
+  <path d="M31 33.5 L54 44 L77 33.5" stroke="#E9EBEE" stroke-width="2.4"/>
+  <path d="M50.6 51 L57.4 51 L54 58.5 Z" fill="#C6CAD0"/>
+  <path d="M44.5 65.4 H62.6 M58.6 61.4 L62.8 65.4 L58.6 69.4" stroke="#E9EBEE" stroke-width="2.5"/>
+  <path d="M61.6 73.2 H47.4 M51.2 69.6 L47.2 73.2 L51.2 76.8" stroke="#B4B9C0" stroke-width="2.5"/>
+  <path d="M29 87 H79" stroke="#8E949B" stroke-width="1.8"/>
+  <path d="M49 81.5 V86 M59 81.5 V86" stroke="#C6CAD0" stroke-width="1.8"/>
+  <path d="M31.4 82.8 L26.8 87 L31.4 91.2 M76.6 82.8 L81.2 87 L76.6 91.2" stroke="#E9EBEE" stroke-width="2.2"/>
+</svg>
