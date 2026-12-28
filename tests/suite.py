@@ -24,7 +24,7 @@ def slow(road, mbit):
 class Proc:
     every = []
     def __init__(s, ns, kind, args, **e):
-        s.t0 = time.time(); s.a = args; Proc.every.append(s)
+        s.t0 = time.time(); s.a = args; s.java = kind == 'java'; Proc.every.append(s)
         s.p = subprocess.Popen(['ip', 'netns', 'exec', ns] + KIND[kind] + args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(env, **e))
         s.log = []; threading.Thread(target=s.read, daemon=True).start()
     def read(s):
@@ -65,6 +65,9 @@ def check(name, ok, *more):
         bad.append(name)
         if True:
             for x in Proc.every[-3:]: print('   ---', x.a[:3]); print('\n'.join('      ' + l[:200] for l in x.log[-14:]))
+            # What a Java side that still runs is doing right now.
+            for x in Proc.every[-3:]:
+                if x.p.poll() is None and x.java: print('   === ', x.a[:3], sh(f'ps -o stat,wchan:30 -L -p {x.p.pid} | sort | uniq -c; jstack {x.p.pid} | grep -A12 "\\"owl-\\|\\"main" | grep -v "^$"', ok=False)[:7000])
 def left(d='b'):
     return [x for x in os.listdir(f'{W}/{d}/OWLSHARE') if 'partial' in x] + os.listdir(f'{W}/{d}/data/resume')
 def fresh(): 

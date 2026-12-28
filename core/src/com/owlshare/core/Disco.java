@@ -21,8 +21,6 @@ public final class Disco {
     public final class Peer {
         public final String id;
         public volatile String name, type, os;
-        /** It said that it is waiting for something to be sent to it. */
-        public volatile boolean waits;
         volatile int port;
         volatile long seen;
         final Map<InetAddress, Long> addr = new ConcurrentHashMap<InetAddress, Long>();
@@ -116,8 +114,7 @@ public final class Disco {
         Peer p = peers.get(id);
         boolean fresh = p == null;
         if (fresh) { if (peers.size() > 500) return; p = new Peer(id); }
-        fresh |= !o.str("n").equals(p.name) || p.waits != o.is("w");
-        p.waits = o.is("w");
+        fresh |= !o.str("n").equals(p.name) | e.waits(id, o.is("w"));
         p.name = o.str("n");
         p.type = o.str("t");
         p.os = o.str("o");

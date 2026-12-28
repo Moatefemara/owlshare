@@ -230,7 +230,15 @@ function Stage(box, cv, owl) {
       const d = D.get(id)
       if (!d || ev.button > 0) return
       const sx = ev.clientX, sy = ev.clientY, ox = d.x, oy = d.y
-      let moved = false, long = setTimeout(() => { long = 0; if (!moved) { me.moved = true; done(); feel(1); me.hold(id); const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up); quiet(); me.moved = false }; addEventListener('pointerup', up); addEventListener('pointercancel', up) } }, 520)
+      let moved = false
+      // Held long enough, it opens. A phone too busy to look at the clock meanwhile goes by when the finger came and went.
+      const open = up => {
+        long = 0; me.moved = true; done(); feel(1); me.hold(id)
+        if (up) { quiet(); setTimeout(() => { me.moved = false }); return }
+        const end = () => { removeEventListener('pointerup', end); removeEventListener('pointercancel', end); quiet(); me.moved = false }
+        addEventListener('pointerup', end); addEventListener('pointercancel', end)
+      }
+      let long = setTimeout(() => open(), 520)
       me.moved = false
       const mv = v => {
         const dx = v.clientX - sx, dy = v.clientY - sy
@@ -239,7 +247,7 @@ function Stage(box, cv, owl) {
         const w = box.clientWidth, h = box.clientHeight; d.px = hold(ox + dx, 34, w - 34); d.py = hold(oy + dy, 34, h - 60)
         if (lively()) next(true); else { d.x = d.px; d.y = d.py; raf || (raf = requestAnimationFrame(frame)) }
       }
-      const done = () => { clearTimeout(long); removeEventListener('pointermove', mv); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); if (d.held) { d.held = false; held = null; feel(0) } if (lively()) kick(900); else raf || (raf = requestAnimationFrame(frame)) }
+      const done = v => { if (v && v.type === 'pointerup' && long && !moved && v.timeStamp - ev.timeStamp >= 520) { clearTimeout(long); return open(true) } clearTimeout(long); removeEventListener('pointermove', mv); removeEventListener('pointerup', done); removeEventListener('pointercancel', done); if (d.held) { d.held = false; held = null; feel(0) } if (lively()) kick(900); else raf || (raf = requestAnimationFrame(frame)) }
       addEventListener('pointermove', mv); addEventListener('pointerup', done); addEventListener('pointercancel', done)
     },
     hold() { }, moved: false,
@@ -303,7 +311,7 @@ function track(ev, { lock, start, move, end }) {
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up)
 }
 /** The click that follows a drag isn't a press. */
-const quiet = () => { const f = e => { e.stopPropagation(); e.preventDefault() }; addEventListener('click', f, true); setTimeout(() => removeEventListener('click', f, true), 60) }
+const quiet = () => { const f = e => { e.stopPropagation(); e.preventDefault() }; addEventListener('click', f, true); setTimeout(() => removeEventListener('click', f, true), 200) }
 
 /** What changed since the last picture of the state, in words the owl understands. */
 const seen = { jobs: null }

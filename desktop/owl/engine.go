@@ -92,6 +92,9 @@ type Engine struct {
 	dialing map[string]bool
 	calls   map[string]bool
 	pumping map[string]bool
+
+	waiters sync.Map   // which devices said that they wait to receive
+	saying  sync.Mutex // one word about waiting at a time
 }
 
 // New makes an engine; Start sets it going.
@@ -264,21 +267,32 @@ func (e *Engine) hello() M {
 func (e *Engine) Waiting(on bool) {
 	e.disco.waiting.Store(on)
 	e.disco.hurry()
-	e.mu.Lock()
-	var ll []*Link
-	for _, l := range e.links {
-		ll = append(ll, l)
-	}
-	e.mu.Unlock()
-	for _, l := range ll {
-		go l.send(M{"t": "waits", "w": on})
-	}
+	go func() {
+		// One at a time, each with how things stand by then: a word that is overtaken would be believed.
+		e.saying.Lock()
+		defer e.saying.Unlock()
+		e.mu.Lock()
+		var ll []*Link
+		for _, l := range e.links {
+			ll = append(ll, l)
+		}
+		e.mu.Unlock()
+		for _, l := range ll {
+			l.send(M{"t": "waits", "w": e.disco.waiting.Load()})
+		}
+	}()
 	e.changed()
 }
 
-func (e *Engine) linkWaits(id string) bool {
-	l := e.link(id)
-	return l != nil && l.waits.Load()
+// setWaits notes whether a device waits to receive. Two devices can have two connections, so this is kept by device. True if that is news.
+func (e *Engine) setWaits(id string, w bool) bool {
+	was, _ := e.waiters.Swap(id, w)
+	return was != nil && was.(bool) != w || was == nil && w
+}
+
+func (e *Engine) waits(id string) bool {
+	w, _ := e.waiters.Load(id)
+	return w != nil && w.(bool)
 }
 
 // Token makes a short-lived word for a code on screen: whoever scanned it stood in front of this device.
@@ -310,7 +324,6 @@ type Link struct {
 	secret, id []byte
 	dialed     bool
 	up         atomic.Bool
-	waits      atomic.Bool // the other side waits to receive
 	heard      atomic.Int64
 	local, rem netip.AddrPort
 	wmu        sync.Mutex
@@ -415,7 +428,6 @@ func (e *Engine) open(c net.Conn, dialer bool, want, token string) (*Link, error
 		return nil, errOther
 	}
 	l.nets = l.info.arr("nets")
-	l.waits.Store(l.info.is("w"))
 	// A name heard on the network proves nothing; a code read off the other screen does.
 	l.verified = want != "" && token != "" || l.info.str("tok") != "" && e.tokenGood(l.info.str("tok")) || e.Store.trusted(l.peer)
 	c.SetDeadline(time.Time{})
@@ -555,6 +567,7 @@ func (l *Link) port() uint16 {
 }
 
 func (e *Engine) linked(l *Link) {
+	e.setWaits(l.peer, l.info.is("w"))
 	t := &Target{ID: l.peer, Name: l.info.str("n"), Type: l.info.str("t"), Want: l.peer}
 	if l.dialed {
 		t.At = append(t.At, l.rem)
@@ -975,10 +988,14 @@ func (e *Engine) pumpLoop(j *Job) {
 		if st == Run {
 			e.stalled(j, 9*time.Second)
 		}
-		if st == Lost && j.recv != nil {
+		if j.recv != nil && (st == Lost || st == Run) {
 			// The word to go on can be lost with the road it was on.
+			wait := 4 * time.Second
+			if st == Run {
+				wait = 8 * time.Second
+			}
 			j.mu.Lock()
-			due := !j.recv.asked.IsZero() && time.Since(j.recv.asked) > 4*time.Second
+			due := !j.recv.asked.IsZero() && time.Since(j.recv.asked) > wait && len(j.pipes) == 0
 			if due {
 				j.recv.asked = time.Now()
 			}
@@ -1117,8 +1134,9 @@ func (e *Engine) message(l *Link, o M) {
 	case "ping":
 		return
 	case "waits":
-		l.waits.Store(o.is("w"))
-		e.changed()
+		if e.setWaits(l.peer, o.is("w")) {
+			e.changed()
+		}
 		return
 	case "nets":
 		l.nmu.Lock()

@@ -80,9 +80,7 @@ func (a *App) State() M {
 		seen[id] = true
 		l := e.link(id)
 		p["on"] = l != nil
-		if l != nil {
-			p["waits"] = l.waits.Load()
-		}
+		p["waits"] = e.waits(id)
 		peers = append(peers, p)
 	}
 	e.mu.Lock()
@@ -95,7 +93,7 @@ func (a *App) State() M {
 	e.mu.Unlock()
 	// Someone we are talking to stays in sight even where calls to everyone don't get through.
 	for _, t := range more {
-		peers = append(peers, M{"id": t.ID, "name": t.Name, "type": t.Type, "kind": "", "trusted": e.Store.trusted(t.ID), "on": true, "waits": e.linkWaits(t.ID)})
+		peers = append(peers, M{"id": t.ID, "name": t.Name, "type": t.Type, "kind": "", "trusted": e.Store.trusted(t.ID), "on": true, "waits": e.waits(t.ID)})
 	}
 	live := map[string]bool{}
 	for _, j := range e.all() {

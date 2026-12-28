@@ -151,7 +151,14 @@ public final class Engine {
 
     public Link link(String peer) { if (peer == null) return null; Link l = links.get(peer); return l != null && l.up ? l : null; }
 
+    /** Those who said that they wait to receive. Two devices can have two connections, so this is kept by device. */
+    final java.util.Set<String> waits = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+
+    /** Notes whether a device waits to receive. True if that is news. */
+    boolean waits(String peer, boolean w) { return w ? waits.add(peer) : waits.remove(peer); }
+
     private void linked(final Link l) {
+        waits(l.peer, l.info.is("w"));
         byId.put(Keys.hex(l.id), l);
         links.put(l.peer, l);
         store.meet(l.peer, l.info.str("n"), l.info.str("t"));
@@ -421,7 +428,7 @@ public final class Engine {
             }
             if (j.state == Job.RUN) stalled(j, 9000);
             // The word to go on can be lost with the road it was on.
-            if (j instanceof Recv && j.state == Job.LOST) { Recv r = (Recv) j; if (r.asked > 0 && System.currentTimeMillis() - r.asked > 4000) { r.asked = System.currentTimeMillis(); l.send(Json.obj().set("t", "again").set("id", r.id)); } }
+            if (j instanceof Recv && (j.state == Job.LOST || j.state == Job.RUN && j.pipes().isEmpty())) { Recv r = (Recv) j; if (r.asked > 0 && System.currentTimeMillis() - r.asked > (j.state == Job.LOST ? 4000 : 8000)) { r.asked = System.currentTimeMillis(); l.send(Json.obj().set("t", "again").set("id", r.id)); } }
             if (j instanceof Send && j.state == Job.RUN) {
                 HashMap<String, Integer> have = new HashMap<String, Integer>();
                 boolean direct = false;
@@ -503,8 +510,8 @@ public final class Engine {
         disco.waiting = on;
         if (on) disco.looking = true;
         disco.hurry();
-        final Json.Obj o = Json.obj().set("t", "waits").set("w", on);
-        go("waits", new Runnable() { public void run() { for (Link l : links.values()) l.send(o); } });
+        // One at a time, each with how things stand by then: a word that is overtaken would be believed.
+        go("waits", new Runnable() { public void run() { synchronized (waits) { for (Link l : links.values()) l.send(Json.obj().set("t", "waits").set("w", disco.waiting)); } } });
         env.changed();
     }
 
@@ -512,7 +519,7 @@ public final class Engine {
         String t = o.str("t"), jid = o.str("id");
         if (t.equals("ping")) return;
         if (t.equals("nets")) { l.nets = o.arr("l"); return; }
-        if (t.equals("waits")) { l.waits = o.is("w"); env.changed(); return; }
+        if (t.equals("waits")) { if (waits(l.peer, o.is("w"))) env.changed(); return; }
         if (t.equals("offer")) { offered(l, o); return; }
         final Job j = jobs.get(jid);
         if (j != null && !l.peer.equals(j.peer)) return;

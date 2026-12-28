@@ -17,7 +17,6 @@ var group = netip.MustParseAddr("239.255.71.80")
 type peer struct {
 	id, name, typ, os string
 	port              uint16
-	waits             bool // it said that it is waiting for something to be sent to it
 	addr              map[netip.Addr]time.Time
 }
 
@@ -110,7 +109,7 @@ func (d *Disco) list() []M {
 				}
 			}
 		}
-		l = append(l, M{"id": p.id, "name": p.name, "type": p.typ, "os": p.os, "kind": k, "trusted": d.e.Store.trusted(p.id), "waits": p.waits})
+		l = append(l, M{"id": p.id, "name": p.name, "type": p.typ, "os": p.os, "kind": k, "trusted": d.e.Store.trusted(p.id)})
 	}
 	sort.Slice(l, func(a, b int) bool { return l[a].str("id") < l[b].str("id") })
 	return l
@@ -178,11 +177,11 @@ func (d *Disco) heard(o M, a netip.Addr) {
 		p = &peer{id: id, addr: map[netip.Addr]time.Time{}}
 		d.peers[id] = p
 	}
-	fresh = fresh || p.name != o.str("n") || p.waits != o.is("w") || p.addr[a].IsZero()
-	p.waits = o.is("w")
+	fresh = fresh || p.name != o.str("n") || p.addr[a].IsZero()
 	p.name, p.typ, p.os, p.port = o.str("n"), o.str("t"), o.str("o"), uint16(o.num("p"))
 	p.addr[a] = time.Now()
 	d.mu.Unlock()
+	fresh = d.e.setWaits(id, o.is("w")) || fresh
 	if o.is("call") {
 		d.e.call(d.target(id))
 	}

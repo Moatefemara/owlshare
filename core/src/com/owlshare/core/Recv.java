@@ -121,7 +121,8 @@ public final class Recv extends Job {
         meter.still();
         Link l = on != null ? on : e.link(peer);
         if (l == null) { state(LOST); e.pump(this); return; }
-        asked = 0;
+        // Until something comes: this word can be lost with the road it was on.
+        asked = System.currentTimeMillis();
         Json.Obj o = Json.obj().set("t", "accept").set("id", id);
         synchronized (this) { if (nhave > 0) o.set("have", Keys.b64(Manifest.squeeze(have.toByteArray()))); acks = new Json.Arr(); }
         state(state == PAUSE ? PAUSE : RUN);
@@ -189,6 +190,7 @@ public final class Recv extends Job {
     // ---- data
 
     @Override void run(Pipe p) {
+        asked = 0;
         synchronized (this) { busy++; }
         try {
             while (!p.dead) {

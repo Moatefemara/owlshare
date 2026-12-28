@@ -62,11 +62,11 @@ public final class App {
         ArrayList<Disco.Peer> pl = new ArrayList<Disco.Peer>(e.disco.peers.values());
         Collections.sort(pl, new java.util.Comparator<Disco.Peer>() { public int compare(Disco.Peer a, Disco.Peer b) { return a.id.compareTo(b.id); } });
         java.util.HashSet<String> seen = new java.util.HashSet<String>();
-        for (Disco.Peer p : pl) { Link l = e.link(p.id); seen.add(p.id); peers.add(Json.obj().set("id", p.id).set("name", p.name).set("type", p.type).set("os", p.os).set("kind", p.kind()).set("trusted", e.store.trusted(p.id)).set("on", l != null).set("waits", l != null ? l.waits : p.waits)); }
+        for (Disco.Peer p : pl) { Link l = e.link(p.id); seen.add(p.id); peers.add(Json.obj().set("id", p.id).set("name", p.name).set("type", p.type).set("os", p.os).set("kind", p.kind()).set("trusted", e.store.trusted(p.id)).set("on", l != null).set("waits", e.waits.contains(p.id))); }
         // Someone we are talking to stays in sight even where calls to everyone don't get through.
         for (Map.Entry<String, Engine.Target> t : e.last.entrySet()) {
             Link l = e.link(t.getKey());
-            if (l != null && seen.add(t.getKey())) peers.add(Json.obj().set("id", t.getKey()).set("name", t.getValue().name).set("type", t.getValue().type).set("os", l.info.str("o")).set("kind", "").set("trusted", e.store.trusted(t.getKey())).set("on", true).set("waits", l.waits));
+            if (l != null && seen.add(t.getKey())) peers.add(Json.obj().set("id", t.getKey()).set("name", t.getValue().name).set("type", t.getValue().type).set("os", l.info.str("o")).set("kind", "").set("trusted", e.store.trusted(t.getKey())).set("on", true).set("waits", e.waits.contains(t.getKey())));
         }
         s.set("peers", peers);
         Json.Arr b = new Json.Arr();

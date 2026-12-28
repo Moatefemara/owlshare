@@ -181,7 +181,7 @@ func (r *Recv) accept(on *Link) {
 		return
 	}
 	r.mu.Lock()
-	r.asked = time.Time{}
+	r.asked = time.Now() // until something comes: this word can be lost with the road it was on
 	r.mu.Unlock()
 	r.set(st, "")
 	l.send(o)
@@ -324,6 +324,7 @@ func (r *Recv) wall(err error) error {
 
 func (r *Recv) run(p *pipe) {
 	r.mu.Lock()
+	r.asked = time.Time{}
 	r.busy++
 	r.mu.Unlock()
 	defer func() {

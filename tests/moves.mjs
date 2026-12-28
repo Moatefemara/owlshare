@@ -59,7 +59,7 @@ export async function moves({ cdp, ev, sleep, check, state, other, shot, big, sm
   await api('empty'); await ev('go("home")'); await sleep(900); d = await at('.dev .ring')
   const q = touch(d, [d[0] - 90, d[1] + 70], 260, { stop: 100 }); if (shot) { await sleep(300); await shot('move-7-pull') } await q; await sleep(1300)
   const b = await at('.dev .ring'); check('swings back', Math.hypot(b[0] - d[0], b[1] - d[1]) < 12 && await ev('!document.querySelector(".sheet")'))
-  await touch(d, [d[0] + 1, d[1]], 30, { stay: 750 }); await sleep(400); check('a long press opens it', await ev('!!document.querySelector(".sheet")'))
+  await touch(d, [d[0] + 1, d[1]], 30, { stay: 750 }); let open = false; for (let i = 0; i < 15 && !open; i++) { await sleep(200); open = await ev('!!document.querySelector(".sheet")') } await sleep(300); check('a long press opens it', open)
   if (mouse) await ev('shut()'); else {
   let t = await at('.sheet header'); await touch([t[0], t[1]], [t[0], t[1] + 40], 300, { stop: 150 }); await sleep(400); check('a short pull keeps the sheet', await ev('!!document.querySelector(".sheet")'))
   t = await at('.sheet header'); await touch([t[0], t[1]], [t[0], t[1] + 200], 260); await sleep(500); check('pulled down, it closes', await ev('!document.querySelector(".sheet")'))
