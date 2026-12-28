@@ -45,18 +45,25 @@ function Stage(box, cv, owl) {
     document.documentElement.classList.toggle('weak', weak)
     const was = last
     last = t
-    // Thirty a second look the same for files in the air.
-    if (move && run.length && !hot && t - drawn < 30) return next()
+    // The transfer comes first: thirty pictures a second look the same for files in the air, and a screen that already misses some gets fewer still.
+    // Only what a finger holds gets every one.
+    if (move && run.length && !held && !flying && !hoverAt && t - drawn < (pace > 21 ? 46 : 30)) return next()
     const gone = Math.min(.3, drawn && was ? (t - drawn) / 1000 : .016), rest = !hot && !run.length && t - used > 25000
     drawn = t
     if (!A.G || document.hidden) return
     // In small steps, so that a phone drawing few pictures still moves things at the same pace.
     for (let left = gone; left > .001; left -= .034) { const dt = Math.min(.034, left); devices(t, dt, move && !weak, rest); pose(t, dt, move && !weak, run) }
-    picture(t, Math.min(.12, gone), move && !weak, run)
+    // Standing still, the picture is painted again only when something in it is different, not at every word from the engine.
+    const look = lively() ? '' : [A.G.cx, A.G.cy, A.G.k, A.big, A.asleep, cv.clientWidth, cv.clientHeight, devicePixelRatio, aimAt, waves.length, bits.length, ...A.peers.map(p => { const d = D.get(p.id); return p.id + p.on + (d && d.x) + ',' + (d && d.y) }), ...A.jobs.map(j => j.id + j.peer + j.state + j.out + files(j))].join()
+    if (!look || look !== painted) picture(t, Math.min(.12, gone), move && !weak, run)
+    painted = look
     if (flying) flying.step(t)
     next()
   }
 
+  let painted = ''
+  /** How many files are in the air: more on a faster road. */
+  const pull = j => hold(Math.log2(1 + j.speed / 1e6) / 8, 0, 1), files = j => j.speed > 0 || j.state === 'pause' ? 2 + Math.round(4 * pull(j)) : 0
   function devices(t, dt, move, rest) {
     let i = 0
     for (const p of A.peers) {
@@ -173,7 +180,7 @@ function Stage(box, cv, owl) {
       g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); g.setLineDash([])
       for (const j of js) if (j.state === 'run' && j.speed > 0 || j.state === 'pause') {
         // The pace in the air follows the real one: a slow road drips, a fast one streams.
-        const q = hold(Math.log2(1 + j.speed / 1e6) / 8, 0, 1), n = 2 + Math.round(4 * q), v = .26 + 1.15 * q
+        const q = pull(j), n = files(j), v = .26 + 1.15 * q
         let c = d.air.get(j.id)
         if (!c) d.air.set(j.id, c = { k: 0, v: 0 })
         if (move && j.state === 'run') { c.v += (v - c.v) * Math.min(1, dt * 3); const n0 = Math.floor(c.k * n); c.k += c.v * dt; if (Math.floor(c.k * n) !== n0) { if (j.out) d.sv += .5; else o.vy += 9 } }

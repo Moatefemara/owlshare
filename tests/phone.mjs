@@ -61,7 +61,7 @@ async function main() {
   if (sdk >= 30) ph.sh('content call --uri content://media --method scan_volume --arg external_primary'); await sleep(2500)
   const pics = await ph.api('gallery', { k: 'pic', from: 0, n: 90 }), vids = await ph.api('gallery', { k: 'vid', from: 0, n: 90 }), apps = await ph.api('gallery', { k: 'app', from: 0, n: 90 })
   console.log('gallery', pics.length, vids, apps.map(x => x.name)); check('gallery', !process.env.PICS || pics.length >= 6 && vids.length >= 1)
-  await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await sleep(1500); check('small pictures', !process.env.PICS || await ph.ev(`[...document.querySelectorAll('.cell img')].filter(x=>x.naturalWidth>50).length>3`)); if (pics.length) for (const i of [0, 1, 3]) await ph.tap('.cell', i); await sleep(2500); await ph.shot('06-pick')
+  await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await sleep(1500); check('small pictures', !process.env.PICS || await until(() => ph.ev(`[...document.querySelectorAll('.cell img')].filter(x=>x.naturalWidth>50).length>3`), 12, 'the small pictures').catch(() => false)); if (pics.length) for (const i of [0, 1, 3]) await ph.tap('.cell', i); await sleep(2500); await ph.shot('06-pick')
   await ph.tapText('ملفات وفولدرات'); await sleep(400); await ph.shot('07-places'); await ph.tapText('تطبيقات'); await sleep(1200); await ph.shot('08-apps'); await ph.ev('shut()')
   await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا'] }); await sleep(1200); await ph.shot('09-ready')
   await lap.api('trust', { id: me.id, on: true }); j = (await ph.api('send', { to: [id] }))[0]
