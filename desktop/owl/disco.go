@@ -255,9 +255,11 @@ func (d *Disco) shout() {
 func (d *Disco) knock() {
 	was := ""
 	var last time.Time
+	tries := 0
 	for d.e.on.Load() {
 		time.Sleep(time.Second)
 		nets := d.e.env.Nets()
+		d.keep(nets)
 		k := ""
 		for _, n := range nets {
 			k += n.Name + n.Addr.String()
@@ -265,7 +267,11 @@ func (d *Disco) knock() {
 		d.mu.Lock()
 		every := 30 * time.Second
 		if len(d.peers) == 0 {
+			// At first often, for the one who has just opened it on both sides.
 			every = 12 * time.Second
+			if tries < 4 {
+				every = 4 * time.Second
+			}
 		}
 		quiet := d.quiet
 		d.mu.Unlock()
@@ -273,8 +279,10 @@ func (d *Disco) knock() {
 			continue
 		}
 		if k != was {
+			tries = 0
 			time.Sleep(2500 * time.Millisecond)
 		}
+		tries++
 		was, last = k, time.Now()
 		for _, n := range nets {
 			b := n.Addr.As4()
@@ -301,6 +309,29 @@ func (d *Disco) knock() {
 			}
 			wg.Wait()
 		}
+	}
+}
+
+// keep asks those in sight that have gone silent whether they are still there. On a network that swallows calls to everyone, nothing else would keep them in sight.
+func (d *Disco) keep(nets []Net) {
+	d.mu.Lock()
+	var l []netip.Addr
+	for _, p := range d.peers {
+		for a, t := range p.addr {
+			if time.Since(t) > 4*time.Second && len(l) < 32 {
+				l = append(l, a)
+			}
+		}
+	}
+	d.mu.Unlock()
+	for _, a := range l {
+		var on *Net
+		for i := range nets {
+			if nets[i].holds(a) {
+				on = &nets[i]
+			}
+		}
+		go d.ask(on, a, 900*time.Millisecond)
 	}
 }
 

@@ -129,6 +129,18 @@ func main() {
 			}
 		}
 	}
+	if a[0] == "watch" {
+		// Says each time the other one comes into sight or drops out of it.
+		was, t0 := false, time.Now()
+		for ; time.Since(t0) < 32*time.Second; time.Sleep(100 * time.Millisecond) {
+			if now := e.Find(a[3]) != nil; now != was {
+				was = now
+				fmt.Println(map[bool]string{true: "SEEN", false: "GONE"}[now], time.Since(t0).Milliseconds())
+			}
+		}
+		fmt.Println("END")
+		return
+	}
 	var it []owl.Item
 	for _, p := range a[4:] {
 		it = append(it, owl.Item{Path: p})

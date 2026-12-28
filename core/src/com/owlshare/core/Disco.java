@@ -171,15 +171,19 @@ public final class Disco {
     private void knock() {
         long lastRun = 0;
         String was = "";
+        int tries = 0;
         while (on) {
             Engine.pause(1000);
             if (!looking) continue;
             StringBuilder k = new StringBuilder();
             List<Env.Net> l = e.env.nets();
+            keep(l);
             for (Env.Net n : l) k.append(n);
             boolean fresh = !k.toString().equals(was);
             long now = System.currentTimeMillis();
-            if (!fresh && now - lastRun < (peers.isEmpty() ? 12000 : 30000)) continue;
+            if (!fresh && now - lastRun < (!peers.isEmpty() ? 30000 : tries < 4 ? 4000 : 12000)) continue;
+            // At first often, for the one who has just opened it on both sides.
+            tries = fresh ? 1 : tries + 1;
             Engine.pause(fresh ? 2500 : 0);
             was = k.toString();
             lastRun = now;
@@ -198,6 +202,20 @@ public final class Disco {
                 } });
                 for (Thread x : t) try { x.join(20000); } catch (InterruptedException ignored) { }
             }
+        }
+    }
+
+    /** Asks those in sight that have gone silent whether they are still there. On a network that swallows calls to everyone, nothing else would keep them in sight. */
+    private void keep(List<Env.Net> l) {
+        long old = System.currentTimeMillis() - 4000;
+        int k = 0;
+        for (Peer p : peers.values()) for (Map.Entry<InetAddress, Long> a : p.addr.entrySet()) {
+            if (a.getValue() > old || ++k > 32) continue;
+            Env.Net on = null;
+            for (Env.Net n : l) if (n.holds(a.getKey())) on = n;
+            final Env.Net via = on;
+            final InetAddress to = a.getKey();
+            Engine.go("keep", new Runnable() { public void run() { ask(via, to, 900); } });
         }
     }
 

@@ -36,6 +36,18 @@ public class Cli {
                 }
             }
         }
+        if (a[0].equals("watch")) {
+            // Says each time the other one comes into sight or drops out of it.
+            boolean was = false;
+            for (long t0 = System.currentTimeMillis(); System.currentTimeMillis() - t0 < 32000; Thread.sleep(100)) {
+                boolean now = false;
+                for (Disco.Peer p : e.disco.peers.values()) now |= p.name.equals(a[3]);
+                if (now != was) System.out.println((now ? "SEEN " : "GONE ") + (System.currentTimeMillis() - t0));
+                was = now;
+            }
+            System.out.println("END");
+            System.exit(0);
+        }
         List<Source.Node> what = new ArrayList<Source.Node>();
         for (int i = 4; i < a.length; i++) what.add(new Source.FileNode(new File(a[i])));
         Engine.Target t = null;

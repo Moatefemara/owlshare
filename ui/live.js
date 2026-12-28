@@ -41,7 +41,7 @@ function Stage(box, cv, owl) {
     if (!run.length) { weak = false; pace = 16 }
     else if (t < again) weak = true
     else if (weak) { weak = false; pace = 16; last = 0 }
-    else if (last) { pace += (Math.min(120, t - last) - pace) * .06; if (pace > 42) { weak = true; again = t + rest0; rest0 = Math.min(rest0 * 8, 300000) } }
+    else if (last) { pace += (Math.min(120, t - last) - pace) * .06; if (pace > 32) { weak = true; again = t + rest0; rest0 = Math.min(rest0 * 8, 300000) } }
     document.documentElement.classList.toggle('weak', weak)
     const was = last
     last = t
