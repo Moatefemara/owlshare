@@ -46,6 +46,8 @@ async function main() {
   console.log('pictures a second', await ph.ev(`new Promise(f=>{let n=0;const t=performance.now(),q=()=>{n++;performance.now()-t<2000?requestAnimationFrame(q):f((n/2).toFixed(0))};q()})`))
   // Told to stand still by the phone's own setting.
   ph.sh('settings put global animator_duration_scale 0; input keyevent HOME'); await sleep(800); ph.start(); await sleep(1500); check('stands still when the phone asks for less motion', await until(async () => (await ph.state()).calm && !await ph.ev('lively()'), 8, 'the calm').catch(() => false))
+  // And the other way while it is on the screen, with nobody leaving it.
+  ph.sh('settings put global animator_duration_scale 1'); check('moves again as soon as the phone allows it', await until(async () => !(await ph.state()).calm && await ph.ev('lively()'), 10, 'the motion').catch(() => false))
   const log = ph.adb('logcat', '-d'); check('no crash', !/FATAL EXCEPTION[\s\S]{0,300}com\.owlshare/.test(log)); lap.p.kill()
 }
 main().catch(e => check('STOPPED', false, e.message)).then(() => { console.log(tally() ? `BAD ${tally()}` : 'ALL GOOD'); process.exit(tally() ? 1 : 0) })

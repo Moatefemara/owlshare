@@ -3,7 +3,11 @@ package com.owlshare.app;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.database.ContentObserver;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import com.owlshare.core.App;
 import com.owlshare.core.Engine;
 import com.owlshare.core.Json;
@@ -31,6 +35,10 @@ public final class Owl extends Application {
         env = new Droid(this);
         radio = new Radio(this);
         phone = new Phone(this);
+        // The phone can be told to move less while this app is on the screen, for example from the quick settings.
+        getContentResolver().registerContentObserver(Settings.Global.getUriFor("animator_duration_scale"), false, new ContentObserver(new Handler(Looper.getMainLooper())) {
+            @Override public void onChange(boolean self) { changed(); }
+        });
         new Thread("owl-start") { @Override public void run() { begin(); } }.start();
     }
 
