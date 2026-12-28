@@ -420,6 +420,8 @@ public final class Engine {
                 }
             }
             if (j.state == Job.RUN) stalled(j, 9000);
+            // The word to go on can be lost with the road it was on.
+            if (j instanceof Recv && j.state == Job.LOST) { Recv r = (Recv) j; if (r.asked > 0 && System.currentTimeMillis() - r.asked > 4000) { r.asked = System.currentTimeMillis(); l.send(Json.obj().set("t", "again").set("id", r.id)); } }
             if (j instanceof Send && j.state == Job.RUN) {
                 HashMap<String, Integer> have = new HashMap<String, Integer>();
                 boolean direct = false;
@@ -679,8 +681,11 @@ public final class Engine {
             if (l == null) { Disco.Peer p = disco.peer(r.peer); if (p != null) l = connect(p.target()); }
             if (l == null) { r.why = "away"; env.changed(); return; }
             if (!r.problem().isEmpty()) { env.changed(); return; }
-            l.send(Json.obj().set("t", "again").set("id", r.id));
+            // Ready first, asking after: the answer can be here before the next line runs, and must not find this one still held.
+            r.why = "";
+            r.asked = System.currentTimeMillis();
             r.state = Job.LOST;
+            l.send(Json.obj().set("t", "again").set("id", r.id));
             pump(r);
             env.changed();
         } });

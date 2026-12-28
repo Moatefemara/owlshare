@@ -952,6 +952,18 @@ func (e *Engine) pumpLoop(j *Job) {
 		if st == Run {
 			e.stalled(j, 9*time.Second)
 		}
+		if st == Lost && j.recv != nil {
+			// The word to go on can be lost with the road it was on.
+			j.mu.Lock()
+			due := !j.recv.asked.IsZero() && time.Since(j.recv.asked) > 4*time.Second
+			if due {
+				j.recv.asked = time.Now()
+			}
+			j.mu.Unlock()
+			if due {
+				l.send(M{"t": "again", "id": j.id})
+			}
+		}
 		if !j.out || st != Run {
 			continue
 		}
@@ -1418,8 +1430,12 @@ func (e *Engine) Again(id string) {
 				j.why = "away"
 				j.mu.Unlock()
 			} else if j.recv.Problem() == "" {
-				l.send(M{"t": "again", "id": id})
+				// Ready first, asking after: the answer can be here before the next line runs, and must not find this one still held.
+				j.mu.Lock()
+				j.recv.asked = time.Now()
+				j.mu.Unlock()
 				j.set(Lost, "")
+				l.send(M{"t": "again", "id": id})
 				e.pump(j)
 			}
 			e.changed()

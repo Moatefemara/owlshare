@@ -17,6 +17,8 @@ public final class Recv extends Job {
     public static final String PART = ".owlshare-partial";
 
     volatile boolean listed;
+    /** When the sender was asked to go on, until it does. */
+    volatile long asked;
     Json.Arr tops = new Json.Arr();
     long roots;
     long bytes, files, dirs;
@@ -118,7 +120,8 @@ public final class Recv extends Job {
         why = "";
         meter.still();
         Link l = on != null ? on : e.link(peer);
-        if (l == null) { state(LOST); return; }
+        if (l == null) { state(LOST); e.pump(this); return; }
+        asked = 0;
         Json.Obj o = Json.obj().set("t", "accept").set("id", id);
         synchronized (this) { if (nhave > 0) o.set("have", Keys.b64(Manifest.squeeze(have.toByteArray()))); acks = new Json.Arr(); }
         state(state == PAUSE ? PAUSE : RUN);

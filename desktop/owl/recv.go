@@ -18,7 +18,8 @@ const partDir = ".owlshare-partial"
 type Recv struct {
 	*Job
 	listed   bool
-	alone    bool // the same things are already on their way here
+	asked    time.Time // when the sender was asked to go on, until it does
+	alone    bool      // the same things are already on their way here
 	tops     []any
 	roots    int64
 	digest   string
@@ -179,6 +180,9 @@ func (r *Recv) accept(on *Link) {
 		r.e.pump(r.Job)
 		return
 	}
+	r.mu.Lock()
+	r.asked = time.Time{}
+	r.mu.Unlock()
 	r.set(st, "")
 	l.send(o)
 	r.e.pump(r.Job)
