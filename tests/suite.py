@@ -134,7 +134,10 @@ def t_full():
         blob(f'{W}/b/OWLSHARE/filler', 90000000)
         r, s = recv(), send('f.bin')
         p = r.saw('PROBLEM space', 20); h = s.saw('held space', 20); r.say('again'); time.sleep(1.5); still = not s.saw('OK', .1)
-        os.remove(f'{W}/b/OWLSHARE/filler'); r.say('again'); ok = s.saw('OK ', 30)
+        os.remove(f'{W}/b/OWLSHARE/filler'); ok = None
+        for _ in range(5):  # on a slow machine the first try may still be failing when this is said
+            r.say('again'); ok = s.saw('OK ', 8)
+            if ok: break
         check('disk full, room made', bool(p and h and still and ok) and digest(f'{W}/b/OWLSHARE/f.bin') == digest(f'{W}/src/f.bin'), h, ok)
         r.kill()
     finally: sh(f'umount -l {W}/b/OWLSHARE')

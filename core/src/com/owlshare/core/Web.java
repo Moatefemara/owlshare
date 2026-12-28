@@ -158,7 +158,7 @@ public final class Web {
         if (!n.matches("[a-z0-9.-]+") || n.contains("..")) return say(out, "404 Not Found", "text/plain", new byte[0]);
         try {
             byte[] b = shelf.page(n);
-            return say(out, "200 OK", n.endsWith(".svg") ? "image/svg+xml" : n.endsWith(".woff2") ? "font/woff2" : n.endsWith(".js") ? "text/javascript; charset=utf-8" : n.endsWith(".css") ? "text/css; charset=utf-8" : "application/octet-stream", b);
+            return say(out, "200 OK", n.endsWith(".png") ? "image/png" : n.endsWith(".svg") ? "image/svg+xml" : n.endsWith(".woff2") ? "font/woff2" : n.endsWith(".js") ? "text/javascript; charset=utf-8" : n.endsWith(".css") ? "text/css; charset=utf-8" : "application/octet-stream", b);
         } catch (IOException x) { return say(out, "404 Not Found", "text/plain", new byte[0]); }
     }
 

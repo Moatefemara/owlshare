@@ -82,7 +82,7 @@ const I = ({ n, c }) => html`<svg class=${'i ' + (c || '')} viewBox="0 0 24 24" 
 const devIcon = t => t === 'laptop' ? 'laptop' : t === 'web' ? 'web' : 'phone'
 
 // The mark, in the layers that move: the lattice stays, the gaze wanders, the lids close, the two plates go round.
-const Owl = () => html`<span class="mk" aria-hidden="true"><img src="iris.svg" alt=""/><span class="eye"><img src="pupil.svg" alt=""/></span><span class="lids"><i class="lid"></i><i class="low"></i></span><img class="round" src="blades.svg" alt=""/></span>`
+const Owl = () => html`<span class="mk" aria-hidden="true"><img src="iris.png" alt=""/><span class="eye"><img src="pupil.png" alt=""/></span><span class="lids"><i class="lid"></i><i class="low"></i></span><img class="round" src="blades.png" alt=""/></span>`
 
 // ---- moving around
 
@@ -522,7 +522,7 @@ function Settings({ s }) {
     ${s.known.length > 0 && html`<div class="lab">أجهزة موثوقة</div><div class="card list">${s.known.map(k => html`<div class="row"><${I} n=${devIcon(k.type)}/><div class="t"><b><bdi>${k.name}</bdi></b></div><button class="b s" onClick=${() => ask('trust', { id: k.id, on: false })}>الغي الثقة</button></div>`)}</div>`}
     <div class="lab">الشكل</div><div class="card list">${row('move', s.me.type === 'phone' ? 'حركة واهتزاز' : 'حركة', s.calm || still.matches ? 'الحركة مقفولة من إعدادات الجهاز نفسه' : 'العين والملفات بتتحرك وقت النقل', html`<${Sw} on=${st.lively !== false} label="حركة" set=${v => set('lively', v)}/>`)}</div>
     <div class="lab">أجهزة من غير التطبيق</div><div class="card list">${row('share', 'ابعت OWLSHARE لجهاز تاني', 'ينزّله منك من غير نت', nx, () => open_('give'))}${row('web', 'من المتصفح', 'آيفون أو أي جهاز، ينزّل ويبعت من صفحة', nx, () => open_('web'))}</div>
-    <div class="card" style="text-align:center;padding:26px 16px 22px"><img src="owl.svg" width="84" height="84" alt=""/><div class="word" style="font-size:24px"><b>OWL</b><i>SHARE</i></div><div class="sub ltr">${s.me.ver}</div><img src="by.png" width="124" alt="by OWLEMAR" style="margin:16px auto 10px;display:block"/><div class="sub ltr">© 2026 OWLEMAR</div><div class="sub ltr">Mohamed Atef Emara</div></div></div>`
+    <div class="card" style="text-align:center;padding:26px 16px 22px"><img src="owl.png" width="84" height="84" alt=""/><div class="word" style="font-size:24px"><b>OWL</b><i>SHARE</i></div><div class="sub ltr">${s.me.ver}</div><img src="by.png" width="124" alt="by OWLEMAR" style="margin:16px auto 10px;display:block"/><div class="sub ltr">© 2026 OWLEMAR</div><div class="sub ltr">Mohamed Atef Emara</div></div></div>`
 }
 
 function Name({ s }) { const [v, setV] = useState(s.me.name); const ok = async () => { if (v.trim()) { await ask('set', { k: 'name', v: v.trim().slice(0, 40) }); close_() } }; return html`<${Sheet} title="اسم الجهاز"><div class="body"><input class="in" value=${v} maxlength="40" onInput=${e => setV(e.target.value)} onKeyDown=${e => e.key === 'Enter' && ok()} dir="auto"/><button class="b p" disabled=${!v.trim()} onClick=${ok}>احفظ</button></div></${Sheet}>` }

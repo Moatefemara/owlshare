@@ -90,5 +90,5 @@ if __name__ == '__main__':
     put('design/icon_small.svg', svg(mark(1), before=tile, scale=1.0)); put('design/icon_tiny.svg', svg(mark(2), before=tile, scale=1.1))
     # Sixteen to twenty-four dots leave no room for lattice: the plates, the dark and the gaze.
     put('design/icon_micro.svg', svg([(round_(R + 3), '#0B0C0D', None, 0, 0), (round_(R * .5), '#050506', '#C8CCD1', 26, 0), (round_(34, 232, 230), '#F6F7F8', None, 0, 0)] + blades(92, 28), before=tile, scale=1.1))
-    put('ui/owl.svg', svg(mark(1))); put('ui/iris.svg', svg(iris(20, .044, RINGS[0]))); put('ui/blades.svg', svg(blades())); put('ui/pupil.svg', svg(pupil(R * .36), (190, 190, 132, 132)))
+    put('design/live/owl.svg', svg(mark(1))); put('design/live/iris.svg', svg(iris(20, .044, RINGS[0]))); put('design/live/blades.svg', svg(blades())); put('design/live/pupil.svg', svg(pupil(R * .36), (190, 190, 132, 132)))
     put('android/res/drawable/ic_launcher_fg.xml', droid(mark(1), 108, .62)); put('android/res/drawable/ic_launcher_mono.xml', droid(plain(), 108, .62)); put('android/res/drawable/ic_notify.xml', droid(plain(False), 24, 1.08))

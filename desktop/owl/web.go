@@ -125,7 +125,7 @@ func (w *Web) page(rw http.ResponseWriter, n, typ string, code int) {
 		return
 	}
 	if typ == "" {
-		typ = map[string]string{".svg": "image/svg+xml", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}[filepath.Ext(n)]
+		typ = map[string]string{".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}[filepath.Ext(n)]
 	}
 	rw.Header().Set("Content-Type", typ)
 	rw.WriteHeader(code)

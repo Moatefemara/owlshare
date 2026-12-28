@@ -12,3 +12,4 @@ desktop/web/
 *.class
 *.syso
 javac.*.args
+__pycache__/
