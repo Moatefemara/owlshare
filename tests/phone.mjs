@@ -28,8 +28,8 @@ async function main() {
 
   // Who sends and who receives: each says so, and the other one sees it.
   await lap.api('wait', { on: true }); check('sees that the laptop waits to receive', await until(() => ph.ev("!!document.querySelector('.dev.waits')"), 8, 'the mark').catch(() => false)); await ph.shot('02-waits'); await lap.api('wait', { on: false })
-  await ph.tap('.ways .take'); const waits = async () => (await lap.state()).peers.some(p => p.waits), awake = () => /SCREEN_BRIGHT_WAKE_LOCK[^\n]*WindowManager/.test(ph.sh('dumpsys power'))
-  check('the laptop sees that the phone waits', await until(waits, 8, 'the word').catch(() => false)); check('the screen stays on with its code', await until(async () => awake(), 8, 'the lock').catch(() => false)); await ph.shot('02-take')
+  await ph.tap('.ways .take'); const waits = async () => (await lap.state()).peers.some(p => p.waits)
+  check('the laptop sees that the phone waits', await until(waits, 8, 'the word').catch(() => false)); check('the screen stays on with its code', await ph.keepsOn(true)); await ph.shot('02-take')
 
   // Laptop to phone: with nothing allowed but what Android gives every app.
   const me = (await lap.state()).peers.find(p => p.on) || (await until(async () => (await lap.state()).peers[0], 10, 'phone seen by laptop'))
@@ -37,7 +37,7 @@ async function main() {
   let j = await give([SRC]); await until(async () => (await ph.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question'); await ph.shot('03-offer')
   const sas = (await job(ph, x => x.id === j)).sas; check('same number on both', sas && sas === (await job(lap, x => x.id === j)).sas)
   await ph.tapText('استلم'); if (sdk < 30 || sdk === 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message))
-  check('the waiting screen gives way to what comes', await until(() => ph.ev("!sheets.length&&tab==='home'"), 20, 'the home screen').catch(() => false)); check('and nobody waits any more', await until(async () => !await waits(), 10, 'the word').catch(() => false), (await ph.state()).waiting); check('and the screen may sleep again', await until(async () => !awake(), 10, 'the end of the lock').catch(() => false), ph.sh('dumpsys power | grep -i "wake_lock\\|KEEP\\|stay"; dumpsys window | grep -i "mHoldScreen\\|keep_screen\\|mCurrentFocus"; true'))
+  check('the waiting screen gives way to what comes', await until(() => ph.ev("!sheets.length&&tab==='home'"), 20, 'the home screen').catch(() => false)); check('and nobody waits any more', await until(async () => !await waits(), 10, 'the word').catch(() => false), (await ph.state()).waiting); check('and the screen may sleep again', !await ph.keepsOn(false))
   let r = await settled(lap, j, 180), save = (await ph.state()).me.save
   await sleep(500); let rj = await job(ph, x => x.id === j)
   let a = tree(SRC), b = droidTree(ph, save + '/مشروع الفيلا')
