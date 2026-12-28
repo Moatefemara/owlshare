@@ -27,7 +27,13 @@ async function main() {
   console.log(ps(`Get-Process | Where-Object {$_.MainWindowTitle} | ForEach-Object {$_.ProcessName + ' | ' + $_.MainWindowTitle}`)); shot('win-home')
   const java = (...a) => spawn('java', ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dsun.jnu.encoding=UTF-8', '-cp', 'build/core;build/jvm', 'Cli', ...a], { stdio: ['pipe', 'pipe', 'inherit'] })
   const ip = s.nets[0].a, r = java('recv', path.join(T, 'ph'), 'Phone'); let ro = ''; r.stdout.on('data', d => ro += d); await sleep(1500)
-  const id = await api('dial', { at: ip + ':47801' }); await api('add', { paths: [S] }); await sleep(1500); if (globalThis.ev) shot('win-ready')
+  const id = await api('dial', { at: ip + ':47801' })
+  if (globalThis.ev) {
+    r.stdin.write('wait\n'); check('Windows sees who waits to receive', await until(() => ev("!!document.querySelector('.dev.waits')"), 8, 'the mark').catch(() => false)); await sleep(600); shot('win-waits'); r.stdin.write('nowait\n')
+    await ev("document.querySelector('.ways .take').click()"); check('Windows waits to receive', await until(async () => (await api('state')).waiting && ev("!!document.querySelector('.take .qr svg')"), 8, 'the code').catch(() => false)); await sleep(900); shot('win-take')
+    await ev('owl.up()'); check('and stops when closed', await until(async () => !(await api('state')).waiting, 8, 'the end').catch(() => false))
+  }
+  await api('add', { paths: [S] }); await sleep(1500); if (globalThis.ev) shot('win-ready')
   const j = (await api('send', { to: [id] }))[0]; const e = await until(async () => { const x = (await api('state')).jobs.find(x => x.id === j); return x && ['done', 'fail', 'no', 'held'].includes(x.state) && x }, 90, 'sending')
   check('Windows to phone, identical', e.state === 'done' && same(tree(S), tree(path.join(T, 'ph', 'OWLSHARE', 'مشروع الفيلا'))), e.state, e.why, (e.bytes / (e.ended - e.began) / 1000).toFixed(0) + ' MB/s on one machine')
   r.kill(); await sleep(800); await api('trust', { id, on: true }).catch(() => { })

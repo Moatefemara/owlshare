@@ -26,6 +26,8 @@ public final class Link {
     volatile boolean up = true;
     volatile long heard = System.nanoTime();
     volatile Json.Arr nets;
+    /** The other side waits to receive. */
+    volatile boolean waits;
     final InetAddress local, remote;
     final int remotePort;
 
@@ -94,6 +96,7 @@ public final class Link {
         if (want != null && !want.equals(l.peer)) throw new IOException("another device");
         l.info = you;
         l.nets = you.arr("nets");
+        l.waits = you.is("w");
         // A name heard on the network proves nothing; a code read off the other screen does.
         l.verified = want != null && token != null || (you.get("tok") != null && e.tokenGood(you.str("tok"))) || e.store.trusted(l.peer);
         return l;

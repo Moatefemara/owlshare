@@ -24,7 +24,7 @@ import (
 )
 
 // Version is the version people see.
-const Version = "1.1"
+const Version = "1.2"
 
 //go:embed all:web
 var web embed.FS

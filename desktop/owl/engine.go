@@ -257,7 +257,28 @@ func (e *Engine) nets() []M {
 }
 
 func (e *Engine) hello() M {
-	return M{"n": e.Name(), "t": e.env.Type(), "o": e.env.OS(), "v": 1, "p": e.Port, "nets": e.nets()}
+	return M{"n": e.Name(), "t": e.env.Type(), "o": e.env.OS(), "v": 1, "p": e.Port, "w": e.disco.waiting.Load(), "nets": e.nets()}
+}
+
+// Waiting says to everyone around, and to those already connected, whether this device waits to receive.
+func (e *Engine) Waiting(on bool) {
+	e.disco.waiting.Store(on)
+	e.disco.hurry()
+	e.mu.Lock()
+	var ll []*Link
+	for _, l := range e.links {
+		ll = append(ll, l)
+	}
+	e.mu.Unlock()
+	for _, l := range ll {
+		go l.send(M{"t": "waits", "w": on})
+	}
+	e.changed()
+}
+
+func (e *Engine) linkWaits(id string) bool {
+	l := e.link(id)
+	return l != nil && l.waits.Load()
 }
 
 // Token makes a short-lived word for a code on screen: whoever scanned it stood in front of this device.
@@ -289,6 +310,7 @@ type Link struct {
 	secret, id []byte
 	dialed     bool
 	up         atomic.Bool
+	waits      atomic.Bool // the other side waits to receive
 	heard      atomic.Int64
 	local, rem netip.AddrPort
 	wmu        sync.Mutex
@@ -393,6 +415,7 @@ func (e *Engine) open(c net.Conn, dialer bool, want, token string) (*Link, error
 		return nil, errOther
 	}
 	l.nets = l.info.arr("nets")
+	l.waits.Store(l.info.is("w"))
 	// A name heard on the network proves nothing; a code read off the other screen does.
 	l.verified = want != "" && token != "" || l.info.str("tok") != "" && e.tokenGood(l.info.str("tok")) || e.Store.trusted(l.peer)
 	c.SetDeadline(time.Time{})
@@ -1092,6 +1115,10 @@ func (e *Engine) message(l *Link, o M) {
 	t, id := o.str("t"), o.str("id")
 	switch t {
 	case "ping":
+		return
+	case "waits":
+		l.waits.Store(o.is("w"))
+		e.changed()
 		return
 	case "nets":
 		l.nmu.Lock()

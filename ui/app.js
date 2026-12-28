@@ -76,7 +76,7 @@ const P = {
   file: 'M7 3h7l4 4v14H7zM14 3v4h4', dir: 'M3.5 6.5A1.5 1.5 0 0 1 5 5h4.5l2 2.5H19A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z', pic: 'M5 5h14v14H5zM5 16l4-4 3 3 3-3 4 4M9 8.6a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2z', vid: 'M4 6h11v12H4zM15 11l5-3v8l-5-3', snd: 'M9 18V6l10-2v12M9 18a2.4 2.4 0 1 1-4.8 0A2.4 2.4 0 0 1 9 18zM19 16a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 0 1 4.8 0z',
   app: 'M5 5h5.5v5.5H5zM13.500 5H19v5.500h-5.500zM5 13.500h5.500V19H5zM13.500 13.500H19V19h-5.500z', doc: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', zip: 'M7 3h10v18H7zM12 3v3M12 8v2M12 12v2M11 16h2v2h-2z', txt: 'M5 6h14M5 11h14M5 16h9',
   pause: 'M9 5v14M15 5v14', play: 'M8 5l11 7-11 7z', stop: 'M6.500 6.500h11v11h-11z', again: 'M19 12a7 7 0 1 1-2.200-5.100M17 3v4h-4', bolt: 'M13 3L5 13.500h6L10 21l8-10.500h-6z', usb: 'M12 20V5M12 5l-2.500 3h5zM12 15l-4-2.500V10M12 13l4-2.500V8.500M12 20a.500.500 0 1 0 0-1', wifi: 'M4.500 10a11 11 0 0 1 15 0M7.500 13.300a6.700 6.700 0 0 1 9 0M12 18h.01',
-  wire: 'M7 4h10v7H7zM10 11v4M14 11v4M12 15v6M10 4v3M14 4v3', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', info: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 11v5M12 8h.01', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', share: 'M12 15V4M8 7.500L12 4l4 3.500M5 13v7h14v-7', shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z', edit: 'M5 19l1-4L16 5l3 3L9 18z', eye: 'M3 12c4-7 14-7 18 0-4 7-14 7-18 0zM12 9.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z', copy: 'M9 9h10v11H9zM5 15V4h10', down: 'M12 4v11M8 11.500l4 3.500 4-3.500M5 19h14', send: 'M12 19V6M7 10.500L12 5.500l5 5',
+  wire: 'M7 4h10v7H7zM10 11v4M14 11v4M12 15v6M10 4v3M14 4v3', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', info: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 11v5M12 8h.01', bin: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', share: 'M12 15V4M8 7.500L12 4l4 3.500M5 13v7h14v-7', shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z', edit: 'M5 19l1-4L16 5l3 3L9 18z', eye: 'M3 12c4-7 14-7 18 0-4 7-14 7-18 0zM12 9.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z', copy: 'M9 9h10v11H9zM5 15V4h10', down: 'M12 4v11M8 11.500l4 3.500 4-3.500M5 19h14', up: 'M12 15V4M8 7.500l4-3.500 4 3.500M5 19h14', send: 'M12 19V6M7 10.500L12 5.500l5 5',
 }
 const I = ({ n, c }) => html`<svg class=${'i ' + (c || '')} viewBox="0 0 24 24" aria-hidden="true"><path d=${P[n] || P.file} /></svg>`
 const devIcon = t => t === 'laptop' ? 'laptop' : t === 'web' ? 'web' : 'phone'
@@ -194,13 +194,13 @@ function Sky({ s, multi, setMulti }) {
     ${total > 0 ? html`<div class="rate" style=${`left:${G.cx}px;top:${G.cy + (big ? 98 : 75) * G.k + 8}px`}><bdi>${rateOf(total)}</bdi></div>` : landed && html`<div class="rate end" key=${landed.k} style=${`left:${G.cx}px;top:${G.cy + (big ? 98 : 75) * G.k + 8}px`}><${I} n="ok"/>${landed.t}</div>`}
     ${sz[0] > 0 && peers.map(p => {
     const j = jobs.find(j => j.peer === p.id), f = j && j.bytes ? j.done / j.bytes : 0
-    return html`<button key=${p.id} data-dev=${p.id} class=${'dev' + (ready && !j && p.id !== 'web' ? ' ready' : '')} style="left:0;top:0;opacity:0" onClick=${() => tap(p)} aria-label=${p.name} onPointerDown=${e => st.current.grab(p.id, e)}
+    return html`<button key=${p.id} data-dev=${p.id} class=${'dev' + (ready && !j && p.id !== 'web' ? ' ready' : '') + (p.waits && !j ? ' waits' : '')} style="left:0;top:0;opacity:0" onClick=${() => tap(p)} aria-label=${p.name} onPointerDown=${e => st.current.grab(p.id, e)}
       onContextMenu=${e => { e.preventDefault(); if (e.button === 2 && p.id !== 'web' && !sheets.length) open_('dev', { id: p.id }) }} onDrop=${e => { e.stopPropagation(); st.current.hover(); dropped(e, p.id) }}>
       <span class="ring"><${I} n=${devIcon(p.type)}/>${j && html`<svg class="arc" viewBox="0 0 76 76" fill="none"><circle cx="38" cy="38" r="35.500" stroke="#33373c" stroke-width="3.500"/><circle cx="38" cy="38" r="35.500" stroke="#f6f7f8" stroke-width="3.500" stroke-linecap="round" pathLength="100" stroke-dasharray=${`${Math.max(.01, f * 100)} 100`}/></svg>`}
-      ${multi && multi.includes(p.id) && html`<span class="tick"><${I} n="ok"/></span>`}</span>
-      <b>${p.name}</b><small>${j ? html`<bdi>${Math.floor(f * 100)}%</bdi>` : ROAD[p.kind] || (p.type === 'laptop' ? 'لاب' : p.type === 'web' ? '' : 'موبايل')}</small></button>`
+      ${multi && multi.includes(p.id) ? html`<span class="tick"><${I} n="ok"/></span>` : p.waits && !j && html`<span class="tick"><${I} n="down"/></span>`}</span>
+      <b>${p.name}</b><small>${j ? html`<bdi>${Math.floor(f * 100)}%</bdi>` : p.waits ? 'مستني يستلم' : ROAD[p.kind] || (p.type === 'laptop' ? 'لاب' : p.type === 'web' ? '' : 'موبايل')}</small></button>`
   })}
-    ${!peers.length && html`<div class="lone"><p>بدوّر على الأجهزة القريبة. افتح OWLSHARE على الجهاز التاني وهيظهر هنا.</p><div class="pair"><button class="b s" onClick=${() => open_('meet')}><${I} n="qr"/>وصّل بكود</button><button class="b s" onClick=${() => open_('give')}><${I} n="share"/>ابعت التطبيق</button></div></div>`}
+    ${!peers.length && html`<div class="lone"><p>${ready ? 'على الجهاز التاني افتح OWLSHARE ودوس «استلام»، وهيظهر هنا.' : 'افتح OWLSHARE على الجهازين. اللي هيبعت يدوس «إرسال»، واللي هيستلم يدوس «استلام».'}</p>${!ready && html`<div class="pair"><button class="b s" onClick=${() => open_('meet')}><${I} n="qr"/>وصّل بكود</button><button class="b s" onClick=${() => open_('give')}><${I} n="share"/>ابعت التطبيق</button></div>`}</div>`}
   </div>`
 }
 
@@ -217,9 +217,9 @@ const sendTo = async ids => { const r = await ask('send', { to: ids }); if (r.ok
 let setMultiOut = () => { }
 
 function Tray({ s, multi, setMulti }) {
-  const b = s.basket, heap = useRef(), can = s.peers.length > 0, seenThrow = s.set.hintThrow | 0, teach = b.n > 0 && can && seenThrow < 3
+  const b = s.basket, heap = useRef(), can = s.peers.length > 0, seenThrow = s.set.hintThrow | 0, teach = b.n > 0 && can && seenThrow < 3, wait = s.peers.filter(p => p.waits)
   useEffect(() => { if (!teach) return; const t = setTimeout(() => ask('set', { k: 'hintThrow', v: seenThrow + 1 }, true), 6000); return () => clearTimeout(t) }, [teach])
-  if (!b.n) return html`<button class="b p w" onClick=${choose}><${I} n="plus"/>اختار اللي هتبعته</button>`
+  if (!b.n) return html`<div class="ways"><button class="b p" onClick=${() => { feel(0); choose() }}><${I} n="up"/>إرسال</button><button class="b take" onClick=${() => { feel(0); open_('take') }}><${I} n="down"/>استلام</button></div>`
   const lift = e => {
     if (!stage || !can) return
     let f
@@ -233,8 +233,8 @@ function Tray({ s, multi, setMulti }) {
     <button class="t" onClick=${() => open_('basket')}><b>${thingsOf(b.n)}</b><small><bdi>${sizeOf(b.bytes)}</bdi>${b.counting ? ' وبعدّ الباقي' : b.files > b.n ? html`، <span style="white-space:nowrap">${filesOf(b.files)}</span>` : ''}</small></button>
     <button class="icon" aria-label="زوّد" onClick=${choose}><${I} n="plus"/></button><button class="icon" aria-label="فضّي الاختيار" onClick=${() => ask('empty')}><${I} n="x"/></button></div>
     ${multi ? html`<div class="pair"><button class="b" onClick=${() => setMulti(null)}>رجوع</button><button class="b p" style="flex:1" disabled=${!multi.length} onClick=${() => sendTo(multi)}>${multi.length > 1 ? `ابعت لـ ${many(multi.length, '', 'جهازين', 'أجهزة', 'جهاز')}` : 'ابعت'}</button></div>`
-      : can ? html`<div class="sub" style="text-align:center">ارميها على الجهاز، أو دوس عليه${s.peers.length > 1 ? html`، أو <button style="text-decoration:underline;text-underline-offset:4px;color:var(--silver)" onClick=${() => setMulti([])}>اختار كذا جهاز</button>` : ''}</div>`
-        : html`<div class="pair"><button class="b s" onClick=${() => open_('meet')}><${I} n="qr"/>وصّل بكود</button><button class="b s" onClick=${() => open_('web', { go: 1 })}><${I} n="web"/>من المتصفح</button></div>`}`
+      : can ? html`<div class="sub" style="text-align:center">${wait.length === 1 ? html`<bdi>${wait[0].name}</bdi> مستني يستلم. ارميها عليه، أو دوس عليه` : 'ارميها على الجهاز، أو دوس عليه'}${s.peers.length > 1 ? html`، أو <button style="text-decoration:underline;text-underline-offset:4px;color:var(--silver)" onClick=${() => setMulti([])}>اختار كذا جهاز</button>` : ''}</div>`
+        : html`<div class="pair"><button class="b s" onClick=${() => open_('meet', { v: s.me.type === 'phone' ? 'scan' : 'mine' })}><${I} n="qr"/>${s.me.type === 'phone' ? 'امسح كود المستلم' : 'وصّل بكود'}</button><button class="b s" onClick=${() => open_('web', { go: 1 })}><${I} n="web"/>من المتصفح</button></div>`}`
 }
 
 const choose = () => S.can.native ? open_('choose') : open_('pick')
@@ -462,6 +462,31 @@ function Type({ s }) {
     ${s.nets.length > 0 && html`<div class="note"><${I} n="wifi"/><span>عنوان الجهاز ده: ${s.nets.map((n, i) => html`${i ? '، ' : ''}<bdi class="ltr">${n.a}</bdi>`)}</span></div>`}`
 }
 
+// ---- waiting to receive
+
+function Take({ s }) {
+  const [c, setC] = useState(null), d = s.direct, on = d.state === 'on', any = on || s.nets.length > 0
+  const [t0] = useState(() => new Set(s.jobs.map(j => j.id)))
+  useEffect(() => {
+    ask('wait', { on: true }, true); const stay = x => window.Owl && window.Owl.stay && window.Owl.stay(x); stay(true)
+    return () => { raw('wait', { on: false }); stay(false) }
+  }, [])
+  useEffect(() => { ask('card').then(r => r.ok && setC(r.v)) }, [d.state, s.nets.map(n => n.a).join()])
+  // Something is on its way here: the picture of it is on the home screen.
+  const come = s.jobs.some(j => !j.out && !t0.has(j.id) && ['run', 'end', 'done'].includes(j.state))
+  useEffect(() => { if (come) { shut(); go(typing() ? 'moves' : 'home') } }, [come])
+  const near = async v => { if (v && s.perm.near === 'no') { const r = await ask('perm', { k: 'near' }); if (!r.ok || !r.v) return say(WHY.perm) } ask('direct', { on: v }) }
+  return html`<${Sheet} title="استلام"><div class="body take">
+    <button class="who" onClick=${() => open_('name')}><span class="ring"><${I} n=${devIcon(s.me.type)}/></span><b><bdi>${s.me.name}</bdi></b><small>${any ? 'جاهز يستلم' : d.state === 'start' ? 'بشغّل الوصلة المباشرة...' : 'مفيش شبكة'}</small></button>
+    ${any && c ? html`<${Qr} t=${c.qr}/><p class="sub" style="text-align:center">${s.set.hidden ? 'الجهاز ده مخفي. على الجهاز اللي هيبعت امسح الكود من OWLSHARE.' : 'على الجهاز اللي هيبعت اختار اسم الجهاز ده، أو امسح الكود من OWLSHARE.'}</p>
+      ${on && d.code ? html`<div class="card" style="text-align:center"><div class="sub">من غير كاميرا؟ على الجهاز التاني افتح «اكتب كود» واكتب ده</div><div class="code">${split(d.code)}</div></div>`
+        : !on && s.nets[0] && html`<div class="sub" style="text-align:center">من غير كاميرا؟ على الجهاز التاني افتح «اكتب كود» واكتب <bdi class="ltr" style="color:var(--silver);font-weight:600;user-select:text;-webkit-user-select:text">${s.nets[0].a}</bdi></div>`}`
+      : d.state === 'start' ? html`<${Busy} t="بشغّل الوصلة المباشرة..."/>` : s.can.direct ? html`<button class="b p" onClick=${() => near(true)}><${I} n="bolt"/>شغّل الوصلة المباشرة</button><p class="sub" style="text-align:center">${d.state === 'fail' ? WHY[d.why] || WHY.no : 'الجهازين هيتوصلوا ببعض من غير راوتر ولا نت.'}</p>` : html`<p class="sub" style="text-align:center">ادخل على واي فاي أو وصّل كابل.</p>`}
+    ${any && html`<div class="card list">${s.can.direct && html`<div class="row"><${I} n="bolt"/><div class="t"><b>وصلة مباشرة</b><small>${d.state === 'start' ? 'بشغّلها...' : d.state === 'fail' ? WHY[d.why] || WHY.no : 'جهاز لجهاز من غير راوتر'}</small></div>${d.state === 'start' ? html`<span class="spin"></span>` : html`<${Sw} on=${on} label="وصلة مباشرة" set=${near}/>`}</div>`}
+      <button class="row" onClick=${() => open_('web', { go: 1 })}><${I} n="web"/><div class="t"><b>من آيفون أو جهاز من غير التطبيق</b><small>يفتح صفحة ويبعتلك منها</small></div><${I} n="next"/></button></div>`}
+  </div></${Sheet}>`
+}
+
 const Usb = ({ s }) => html`<${Sheet} title="كابل USB بين موبايل ولاب"><div class="body">
   ${[['وصّل الموبايل باللاب بالكابل.', ''], [s.can.tether ? 'افتح إعدادات مشاركة الإنترنت وشغّل «الاتصال عبر USB».' : 'على الموبايل افتح «نقطة الاتصال ومشاركة الإنترنت» وشغّل «الاتصال عبر USB».', 'بتحوّل الكابل لشبكة بين الجهازين.'], ['افتح OWLSHARE على الجهازين.', 'كل واحد هيظهر للتاني ومكتوب تحته «كابل USB».']].map(([a, b], i) => html`<div class="step"><span class="no">${i + 1}</span><div><b style="font-weight:500">${a}</b>${b && html`<div class="sub">${b}</div>`}</div></div>`)}
   ${s.can.tether && html`<button class="b p" onClick=${() => ask('tether')}>افتح الإعدادات</button>`}
@@ -556,13 +581,15 @@ let setDrag = () => { }
 
 // ---- all together
 
-const SHEETS = { pick: Pick, choose: Choose, basket: Basket, dev: Dev, meet: Meet, usb: Usb, give: Give, web: WebSheet, name: Name, save: Save, text: ({ s, p }) => html`<${Sheet} title="ابعت كلام أو لينك"><div class="body"><${TextTo} s=${s} p=${p}/></div></${Sheet}>` }
+const SHEETS = { pick: Pick, choose: Choose, basket: Basket, dev: Dev, meet: Meet, take: Take, usb: Usb, give: Give, web: WebSheet, name: Name, save: Save, text: ({ s, p }) => html`<${Sheet} title="ابعت كلام أو لينك"><div class="body"><${TextTo} s=${s} p=${p}/></div></${Sheet}>` }
 
 function Root() {
   const [s, setS] = useState(S), [, tick] = useState(0), [multi, setMulti] = useState(null), [drag, setD] = useState(false), [wide, setWide] = useState(typing())
   redraw = () => tick(x => x + 1); setMultiOut = setMulti; setDrag = setD
   useEffect(() => { listeners.add(setS); if (S) setS(S); else if (window.Owl) raw('state').then(r => r.ok && owl.state(r.v)); return () => listeners.delete(setS) }, [])
   useEffect(() => { const f = () => setWide(typing()); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  // A waiting screen that was open when the app was last closed isn't open now.
+  useEffect(() => { if (s && s.waiting && !sheets.some(x => x.n === 'take')) raw('wait', { on: false }) }, [!s])
   useEffect(() => { if (!s) return; const x = document.getElementById('splash'), t = setTimeout(() => x.classList.add('gone'), Math.max(0, 1500 - performance.now())); return () => clearTimeout(t) }, [!s])
   useEffect(() => {
     let n = 0

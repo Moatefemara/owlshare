@@ -14,7 +14,7 @@ public class Cli {
         final Engine en = e;
         Thread cmd = new Thread(new Runnable() { public void run() { try {
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
-            for (String l; (l = r.readLine()) != null; ) for (Job j : en.all()) {
+            for (String l; (l = r.readLine()) != null; ) if (l.endsWith("wait")) en.waiting(l.equals("wait")); else for (Job j : en.all()) {
                 if (l.equals("pause")) en.pause(j.id, true); else if (l.equals("go")) en.pause(j.id, false); else if (l.equals("cancel")) en.cancel(j.id); else if (l.equals("again")) en.again(j.id); else if (l.startsWith("trust")) en.store.trust(j.peer, true);
             }
         } catch (Exception x) { } } });
@@ -39,10 +39,12 @@ public class Cli {
         if (a[0].equals("watch")) {
             // Says each time the other one comes into sight or drops out of it.
             boolean was = false;
-            for (long t0 = System.currentTimeMillis(); System.currentTimeMillis() - t0 < 32000; Thread.sleep(100)) {
+            long end = 60000;
+            for (long t0 = System.currentTimeMillis(); System.currentTimeMillis() - t0 < end; Thread.sleep(100)) {
                 boolean now = false;
                 for (Disco.Peer p : e.disco.peers.values()) now |= p.name.equals(a[3]);
                 if (now != was) System.out.println((now ? "SEEN " : "GONE ") + (System.currentTimeMillis() - t0));
+                if (now != was) end = now ? 60000 : System.currentTimeMillis() - t0 + 3000;
                 was = now;
             }
             System.out.println("END");

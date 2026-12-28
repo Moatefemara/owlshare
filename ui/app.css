@@ -67,7 +67,7 @@ nav .dot{position:absolute;top:6px;right:calc(50% + 8px);min-width:17px;height:1
 .dev b{font-weight:500;font-size:13px;line-height:1.25;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:auto}
 .dev small{font-size:11.5px;color:var(--grey);line-height:1.1}
 .dev .tick{position:absolute;bottom:-3px;left:-3px;width:22px;height:22px;border-radius:50%;background:var(--white);color:var(--ink);display:grid;place-items:center}
-.dev .tick svg{width:14px;height:14px;stroke-width:2.4}
+.dev .ring .tick svg.i{width:14px;height:14px;stroke-width:2.6}
 .lone{position:absolute;left:0;right:0;bottom:16px;text-align:center;padding:0 26px;z-index:3}
 .lone p{color:var(--grey);max-width:330px;margin:0 auto 14px}
 .pair{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -84,6 +84,9 @@ nav .dot{position:absolute;top:6px;right:calc(50% + 8px);min-width:17px;height:1
 .b.q{background:none;color:var(--grey)}
 
 /* what is about to go */
+.ways{display:flex;gap:10px}
+.ways .b{flex:1;min-height:60px;border-radius:18px;font-size:18px;gap:10px}
+.ways .b svg.i{width:24px;height:24px;stroke-width:2.1}
 .dock{padding:10px 16px 14px;display:flex;flex-direction:column;gap:10px;z-index:5}
 .tray{background:var(--card);border-radius:18px;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:12px;animation:rise .3s var(--ease)}
 .tray .t{flex:1;min-width:0;text-align:start}
@@ -156,6 +159,16 @@ h2{font-weight:600;font-size:18px}
 .bar:not(.wait) i{overflow:hidden}
 .bar:not(.wait) i:after{content:"";position:absolute;top:0;bottom:0;width:70px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);animation:sheen 1.7s linear infinite}
 @keyframes sheen{from{right:-70px}to{right:100%}}
+
+/* waiting to receive */
+.who{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0 2px;align-self:center;max-width:100%}
+.who .ring{width:62px;height:62px;border-radius:50%;background:var(--raised);border:1.6px solid var(--silver);display:grid;place-items:center;margin-bottom:8px;animation:call 1.8s infinite}
+.who .ring svg.i{width:27px;height:27px}
+.who b{font-weight:600;font-size:20px;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--grey);font-size:14px}
+.take .qr{max-width:232px;padding:14px}
+.dev.waits .ring{border-color:var(--silver)}
+.dev.waits small{color:var(--silver)}
 
 /* sheets */
 .veil{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(6,7,8,.66);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
@@ -232,10 +245,11 @@ h3.name{display:flex;gap:6px;min-width:0}h3.name bdi{overflow:hidden;text-overfl
 .old .tray>*+*,.old .job .top>*+*,.old .busy>*+*{margin-right:12px}.old .row>*+*,.old .g13>*+*{margin-right:13px}.old .g14>*+*,.old .step>*+*{margin-right:14px}
 .old header>*+*,.old .note>*+*{margin-right:9px}.old .seg>*+*,.old .crumbs>*+*{margin-right:4px}.old .tabs>*+*,.old h3.name>*+*{margin-right:6px}
 .old .b>*+*,.old .b>span:first-child{margin-right:9px}.old .b>.i:first-child{margin-left:9px}.old .b>.i:first-child+*{margin-right:0}.old .chip>.i:first-child{margin-left:5px}
+.old .ways>*+*{margin-right:10px}
 .old .pair{margin:-5px}.old .pair>*{margin:5px}.old .facts>*{margin-left:16px}.old .acts>*{margin:0 0 6px 8px}
 .old nav button>*+*{margin-top:3px}.old .dev>*+*{margin-top:5px}.old .dock>*+*{margin-top:10px}.old .page>*+*{margin-top:12px}.old .body>*+*{margin-top:14px}
 .old h3.name bdi{text-overflow:clip;padding-left:4px}
 .toast button{margin-right:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;color:var(--ink);padding:4px 6px}
 .calm *,.calm *:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
 .calm .rate.end{animation:none!important}
-.weak .bar i:after,.weak .dev.ready .ring{animation:none!important}
+.weak .bar i:after,.weak .dev.ready .ring,.weak .who .ring{animation:none!important}

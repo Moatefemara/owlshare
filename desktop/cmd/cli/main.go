@@ -131,11 +131,15 @@ func main() {
 	}
 	if a[0] == "watch" {
 		// Says each time the other one comes into sight or drops out of it.
-		was, t0 := false, time.Now()
-		for ; time.Since(t0) < 32*time.Second; time.Sleep(100 * time.Millisecond) {
+		was, t0, end := false, time.Now(), time.Minute
+		for ; time.Since(t0) < end; time.Sleep(100 * time.Millisecond) {
 			if now := e.Find(a[3]) != nil; now != was {
 				was = now
 				fmt.Println(map[bool]string{true: "SEEN", false: "GONE"}[now], time.Since(t0).Milliseconds())
+				end = time.Minute
+				if !now {
+					end = time.Since(t0) + 3*time.Second
+				}
 			}
 		}
 		fmt.Println("END")

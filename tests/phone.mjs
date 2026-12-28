@@ -26,12 +26,18 @@ async function main() {
   // Meeting by address, as the emulator hides behind its own router.
   await ph.api('look', { on: true }); const dial = async (who, at) => { for (let i = 0; ; i++) try { return await who.api('dial', { at }) } catch (e) { if (i > 4) throw e; await sleep(2500) } }, id = await dial(ph, '10.0.2.2:47800'); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
 
+  // Who sends and who receives: each says so, and the other one sees it.
+  await lap.api('wait', { on: true }); check('sees that the laptop waits to receive', await until(() => ph.ev("!!document.querySelector('.dev.waits')"), 8, 'the mark').catch(() => false)); await ph.shot('02-waits'); await lap.api('wait', { on: false })
+  await ph.tap('.ways .take'); const waits = async () => (await lap.state()).peers.some(p => p.waits), awake = () => /SCREEN_BRIGHT_WAKE_LOCK[^\n]*WindowManager/.test(ph.sh('dumpsys power'))
+  check('the laptop sees that the phone waits', await until(waits, 8, 'the word').catch(() => false)); check('the screen stays on with its code', await until(async () => awake(), 8, 'the lock').catch(() => false)); await ph.shot('02-take')
+
   // Laptop to phone: with nothing allowed but what Android gives every app.
   const me = (await lap.state()).peers.find(p => p.on) || (await until(async () => (await lap.state()).peers[0], 10, 'phone seen by laptop'))
   const give = async (paths) => { for (const p of paths) await lap.api('add', { paths: [p] }); await sleep(500); return (await lap.api('send', { to: [me.id] }))[0] }
   let j = await give([SRC]); await until(async () => (await ph.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question'); await ph.shot('03-offer')
   const sas = (await job(ph, x => x.id === j)).sas; check('same number on both', sas && sas === (await job(lap, x => x.id === j)).sas)
   await ph.tapText('استلم'); if (sdk < 30 || sdk === 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message))
+  check('the waiting screen gives way to what comes', await until(() => ph.ev("!sheets.length&&tab==='home'"), 20, 'the home screen').catch(() => false)); check('and nobody waits any more', await until(async () => !await waits() && !awake(), 10, 'the end of it').catch(() => false))
   let r = await settled(lap, j, 180), save = (await ph.state()).me.save
   await sleep(500); let rj = await job(ph, x => x.id === j)
   let a = tree(SRC), b = droidTree(ph, save + '/مشروع الفيلا')

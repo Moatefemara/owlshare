@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/net/ipv4"
@@ -16,6 +17,7 @@ var group = netip.MustParseAddr("239.255.71.80")
 type peer struct {
 	id, name, typ, os string
 	port              uint16
+	waits             bool // it said that it is waiting for something to be sent to it
 	addr              map[netip.Addr]time.Time
 }
 
@@ -28,6 +30,8 @@ type Disco struct {
 	pc    *ipv4.PacketConn
 	bell  chan bool
 	quiet bool
+	// This device waits to receive, and says so to those around it.
+	waiting atomic.Bool
 }
 
 func newDisco(e *Engine) *Disco {
@@ -37,7 +41,7 @@ func newDisco(e *Engine) *Disco {
 func (d *Disco) hidden() bool { return d.e.Store.Is("hidden", false) }
 
 func (d *Disco) card(ask bool) M {
-	return M{"owl": 1, "id": d.e.Me, "n": d.e.Name(), "t": d.e.env.Type(), "o": d.e.env.OS(), "p": d.e.Port, "q": ask}
+	return M{"owl": 1, "id": d.e.Me, "n": d.e.Name(), "t": d.e.env.Type(), "o": d.e.env.OS(), "p": d.e.Port, "q": ask, "w": d.waiting.Load()}
 }
 
 func (d *Disco) answer() M {
@@ -106,7 +110,7 @@ func (d *Disco) list() []M {
 				}
 			}
 		}
-		l = append(l, M{"id": p.id, "name": p.name, "type": p.typ, "os": p.os, "kind": k, "trusted": d.e.Store.trusted(p.id)})
+		l = append(l, M{"id": p.id, "name": p.name, "type": p.typ, "os": p.os, "kind": k, "trusted": d.e.Store.trusted(p.id), "waits": p.waits})
 	}
 	sort.Slice(l, func(a, b int) bool { return l[a].str("id") < l[b].str("id") })
 	return l
@@ -174,7 +178,8 @@ func (d *Disco) heard(o M, a netip.Addr) {
 		p = &peer{id: id, addr: map[netip.Addr]time.Time{}}
 		d.peers[id] = p
 	}
-	fresh = fresh || p.name != o.str("n") || p.addr[a].IsZero()
+	fresh = fresh || p.name != o.str("n") || p.waits != o.is("w") || p.addr[a].IsZero()
+	p.waits = o.is("w")
 	p.name, p.typ, p.os, p.port = o.str("n"), o.str("t"), o.str("o"), uint16(o.num("p"))
 	p.addr[a] = time.Now()
 	d.mu.Unlock()

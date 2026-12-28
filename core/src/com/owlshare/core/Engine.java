@@ -125,7 +125,7 @@ public final class Engine {
     // ---- who we are
 
     Json.Obj hello() {
-        return Json.obj().set("n", name()).set("t", env.type()).set("o", env.os()).set("v", 1L).set("lift", env.type().equals("phone") ? 1L : 0L).set("p", (long) port).set("nets", nets());
+        return Json.obj().set("n", name()).set("t", env.type()).set("o", env.os()).set("v", 1L).set("lift", env.type().equals("phone") ? 1L : 0L).set("p", (long) port).set("w", disco.waiting).set("nets", nets());
     }
 
     public String name() { String n = store.set.str("name"); return n.isEmpty() ? env.name() : n; }
@@ -498,10 +498,21 @@ public final class Engine {
         if (j instanceof Recv && l.peer.equals(j.peer)) ((Recv) j).part(b);
     }
 
+    /** Says to everyone around, and to those already connected, whether this device waits to receive. */
+    public void waiting(boolean on) {
+        disco.waiting = on;
+        if (on) disco.looking = true;
+        disco.hurry();
+        final Json.Obj o = Json.obj().set("t", "waits").set("w", on);
+        go("waits", new Runnable() { public void run() { for (Link l : links.values()) l.send(o); } });
+        env.changed();
+    }
+
     void message(final Link l, final Json.Obj o) {
         String t = o.str("t"), jid = o.str("id");
         if (t.equals("ping")) return;
         if (t.equals("nets")) { l.nets = o.arr("l"); return; }
+        if (t.equals("waits")) { l.waits = o.is("w"); env.changed(); return; }
         if (t.equals("offer")) { offered(l, o); return; }
         final Job j = jobs.get(jid);
         if (j != null && !l.peer.equals(j.peer)) return;

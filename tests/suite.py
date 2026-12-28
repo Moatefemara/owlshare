@@ -182,7 +182,7 @@ def t_quiet():
 def t_stay():
     """On such a network the other one comes into sight soon, and stays there; when it leaves, it goes."""
     for n in (A, C): sh(f'ip netns exec {n} iptables -A INPUT -p udp -j DROP')
-    r, s = recv(), Proc(A, S, ['watch', f'{W}/a', 'Alpha', 'Bravo']); s.saw('SEEN', 15); time.sleep(18); r.kill(); s.saw('END', 30)
+    r, s = recv(), Proc(A, S, ['watch', f'{W}/a', 'Alpha', 'Bravo']); s.saw('SEEN', 15); time.sleep(18); r.kill(); s.saw('END', 40)
     l = [x.split() for x in s.log if x[:4] in ('SEEN', 'GONE')]; seen = int(l[0][1]) if l else 99999
     check('stays in sight', [x[0] for x in l] == ['SEEN', 'GONE'] and seen < 12000 and int(l[1][1]) - seen > 17000, l)
     for n in (A, C): sh(f'ip netns exec {n} iptables -F')

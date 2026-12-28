@@ -108,6 +108,10 @@ public final class Main extends Activity {
                     js("owl.back(" + id + "," + quote(r) + ")");
                 } });
             }
+            /** While this phone waits with its code on the screen, the screen stays on. */
+            @JavascriptInterface public void stay(final boolean on) {
+                runOnUiThread(new Runnable() { public void run() { int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (on) getWindow().addFlags(f); else getWindow().clearFlags(f); } });
+            }
             /** A light touch: 0 a tick, 1 a landing, 2 all is well, 3 not so well. The phone's own setting for touch feedback decides whether it is felt. */
             @JavascriptInterface public void feel(final int k) {
                 final int n = Build.VERSION.SDK_INT >= 30 && k >= 2 ? (k == 2 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.REJECT) : k == 0 ? HapticFeedbackConstants.CLOCK_TICK : k == 1 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.VIRTUAL_KEY;

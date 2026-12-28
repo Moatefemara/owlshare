@@ -62,11 +62,11 @@ public final class App {
         ArrayList<Disco.Peer> pl = new ArrayList<Disco.Peer>(e.disco.peers.values());
         Collections.sort(pl, new java.util.Comparator<Disco.Peer>() { public int compare(Disco.Peer a, Disco.Peer b) { return a.id.compareTo(b.id); } });
         java.util.HashSet<String> seen = new java.util.HashSet<String>();
-        for (Disco.Peer p : pl) { seen.add(p.id); peers.add(Json.obj().set("id", p.id).set("name", p.name).set("type", p.type).set("os", p.os).set("kind", p.kind()).set("trusted", e.store.trusted(p.id)).set("on", e.link(p.id) != null)); }
+        for (Disco.Peer p : pl) { Link l = e.link(p.id); seen.add(p.id); peers.add(Json.obj().set("id", p.id).set("name", p.name).set("type", p.type).set("os", p.os).set("kind", p.kind()).set("trusted", e.store.trusted(p.id)).set("on", l != null).set("waits", l != null ? l.waits : p.waits)); }
         // Someone we are talking to stays in sight even where calls to everyone don't get through.
         for (Map.Entry<String, Engine.Target> t : e.last.entrySet()) {
             Link l = e.link(t.getKey());
-            if (l != null && seen.add(t.getKey())) peers.add(Json.obj().set("id", t.getKey()).set("name", t.getValue().name).set("type", t.getValue().type).set("os", l.info.str("o")).set("kind", "").set("trusted", e.store.trusted(t.getKey())).set("on", true));
+            if (l != null && seen.add(t.getKey())) peers.add(Json.obj().set("id", t.getKey()).set("name", t.getValue().name).set("type", t.getValue().type).set("os", l.info.str("o")).set("kind", "").set("trusted", e.store.trusted(t.getKey())).set("on", true).set("waits", l.waits));
         }
         s.set("peers", peers);
         Json.Arr b = new Json.Arr();
@@ -99,7 +99,7 @@ public final class App {
         Json.Arr kn = new Json.Arr();
         for (Map.Entry<String, Object> k : new ArrayList<Map.Entry<String, Object>>(e.store.known.entrySet())) { Json.Obj o = (Json.Obj) k.getValue(); if (o.is("ok")) kn.add(Json.obj().set("id", k.getKey()).set("name", o.str("n")).set("type", o.str("t"))); }
         s.set("known", kn);
-        s.set("busy", busy);
+        s.set("busy", busy).set("waiting", e.disco.waiting);
         h.state(s);
         return s;
     }
@@ -147,6 +147,7 @@ public final class App {
             case "app": e.web.app = a.is("on"); e.web.apps = 0; e.env.changed(); return addresses();
             case "set": e.store.put(a.str("k"), a.get("v")); if (a.str("k").equals("hidden") || a.str("k").equals("name")) e.disco.hurry(); e.env.changed(); return null;
             case "trust": e.store.trust(id, a.is("on")); e.env.changed(); return null;
+            case "wait": e.waiting(a.is("on")); return null;
             case "look": e.disco.looking = a.is("on", true); if (e.disco.looking) e.disco.hurry(); return null;
             default: return h.call(w, a);
         }

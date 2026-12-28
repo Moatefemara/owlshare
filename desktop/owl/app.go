@@ -78,7 +78,11 @@ func (a *App) State() M {
 	for _, p := range e.disco.list() {
 		id := p.str("id")
 		seen[id] = true
-		p["on"] = e.link(id) != nil
+		l := e.link(id)
+		p["on"] = l != nil
+		if l != nil {
+			p["waits"] = l.waits.Load()
+		}
 		peers = append(peers, p)
 	}
 	e.mu.Lock()
@@ -91,7 +95,7 @@ func (a *App) State() M {
 	e.mu.Unlock()
 	// Someone we are talking to stays in sight even where calls to everyone don't get through.
 	for _, t := range more {
-		peers = append(peers, M{"id": t.ID, "name": t.Name, "type": t.Type, "kind": "", "trusted": e.Store.trusted(t.ID), "on": true})
+		peers = append(peers, M{"id": t.ID, "name": t.Name, "type": t.Type, "kind": "", "trusted": e.Store.trusted(t.ID), "on": true, "waits": e.linkWaits(t.ID)})
 	}
 	live := map[string]bool{}
 	for _, j := range e.all() {
@@ -131,7 +135,7 @@ func (a *App) State() M {
 		d["ssid"], d["pass"], d["ip"], d["code"] = a.spot.SSID, a.spot.Pass, a.spot.IP, a.spot.Code
 	}
 	s := M{"me": M{"name": e.Name(), "id": e.Me, "type": e.env.Type(), "os": e.env.OS(), "save": save, "free": e.env.Free(save), "port": e.Port, "ver": a.Ver},
-		"nets": nets, "peers": peers, "jobs": jobs, "past": past, "known": known, "set": set, "direct": d, "busy": a.busy,
+		"nets": nets, "peers": peers, "jobs": jobs, "past": past, "known": known, "set": set, "direct": d, "busy": a.busy, "waiting": e.disco.waiting.Load(),
 		"basket": M{"items": items, "n": len(a.box), "bytes": bytes, "files": files, "counting": counting}, "perm": M{"files": "yes", "near": "yes"}, "roots": []M{}, "can": M{}}
 	a.mu.Unlock()
 	w := e.Web
@@ -265,6 +269,8 @@ func (a *App) do(word string, m M) (any, error) {
 		e.Store.Put(m.str("k"), m["v"])
 		e.disco.hurry()
 		e.changed()
+	case "wait":
+		e.Waiting(m.is("on"))
 	case "look":
 		e.disco.hurry()
 	case "trust":
