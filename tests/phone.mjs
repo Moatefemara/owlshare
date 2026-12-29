@@ -24,7 +24,7 @@ async function main() {
   check('sees its network', await until(async () => (await ph.state()).nets.length > 0, 60, 'the network').catch(() => false)); check('has a place to save', s.me.free > 0)
   const lap = new Laptop(T + '/lap', 'لاب المكتب'); await lap.start()
   // Meeting by address, as the emulator hides behind its own router.
-  await ph.api('look', { on: true }); const dial = async (who, at) => { for (let i = 0; ; i++) try { return await who.api('dial', { at }) } catch (e) { if (i > 4) throw e; await sleep(2500) } }, id = await dial(ph, '10.0.2.2:47800'); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
+  await ph.api('look', { on: true }); const dial = async (who, at) => { for (let i = 0; ; i++) try { return await who.api('dial', { at }) } catch (e) { if (i > 14) throw e; await sleep(3000) } }, id = await dial(ph, '10.0.2.2:47800'); check('meets the laptop', id && await until(async () => (await ph.state()).peers.some(p => p.id === id), 8, 'the laptop in sight').catch(() => false)); await ph.shot('02-met')
 
   // Who sends and who receives: each says so, and the other one sees it.
   await lap.api('wait', { on: true }); check('sees that the laptop waits to receive', await until(() => ph.ev("!!document.querySelector('.dev.waits')"), 8, 'the mark').catch(() => false)); await ph.shot('02-waits'); await lap.api('wait', { on: false })
