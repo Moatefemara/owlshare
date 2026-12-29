@@ -30,10 +30,15 @@ export class Phone {
     await until(() => this.sh('cat /proc/net/unix').includes('webview_devtools_remote_' + pid), 40, 'pages')
     this.adb('forward', 'tcp:' + this.view, 'localabstract:webview_devtools_remote_' + pid)
     const p = await until(async () => (await (await fetch(`http://127.0.0.1:${this.view}/json`)).json()).find(x => x.url.includes('owl.local')), 40, 'page')
-    this.ws = new WebSocket(p.webSocketDebuggerUrl); this.wait = new Map()
-    this.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && this.wait.has(m.id)) { this.wait.get(m.id)(m); this.wait.delete(m.id) } else if (m.method === 'Runtime.exceptionThrown') { bad++; console.log('PAGE ERROR', JSON.stringify(m.params).slice(0, 500)) } }
-    await new Promise((a, b) => { this.ws.onopen = a; this.ws.onerror = b })
-    await this.cdp('Runtime.enable')
+    // Joined too early, while the page is still being put in place, an old WebView never answers, though the app is open and well: join again.
+    for (let i = 0; ; i++) {
+      this.ws = new WebSocket(p.webSocketDebuggerUrl); this.wait = new Map()
+      this.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && this.wait.has(m.id)) { this.wait.get(m.id)(m); this.wait.delete(m.id) } else if (m.method === 'Runtime.exceptionThrown') { bad++; console.log('PAGE ERROR', JSON.stringify(m.params).slice(0, 500)) } }
+      await new Promise((a, b) => { this.ws.onopen = a; this.ws.onerror = b })
+      const on = await Promise.race([this.cdp('Runtime.enable').then(() => true, () => false), sleep(8000).then(() => false)])
+      if (on || i > 3) break
+      console.log('joined too early, again'); this.ws.close(); await sleep(500)
+    }
     await until(() => this.ev('!!S'), 40, 'first picture')
   }
   /** Whether the app keeps the screen on. Looking at a page keeps it on as well, so nobody looks meanwhile. */
