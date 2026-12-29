@@ -43,6 +43,7 @@ public final class Main extends Activity {
     private Owl c;
     volatile boolean seen, fresh = true, ready;
     private String waiting;
+    private boolean stay;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
@@ -110,7 +111,7 @@ public final class Main extends Activity {
             }
             /** While this phone waits with its code on the screen, the screen stays on. */
             @JavascriptInterface public void stay(final boolean on) {
-                runOnUiThread(new Runnable() { public void run() { int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (on) getWindow().addFlags(f); else getWindow().clearFlags(f); } });
+                runOnUiThread(new Runnable() { public void run() { stay = on; hold(); box.postDelayed(new Runnable() { public void run() { hold(); } }, 700); } });
             }
             /** A light touch: 0 a tick, 1 a landing, 2 all is well, 3 not so well. The phone's own setting for touch feedback decides whether it is felt. */
             @JavascriptInterface public void feel(final int k) {
@@ -167,6 +168,17 @@ public final class Main extends Activity {
     }
 
     // ---- coming and going
+
+    /** Puts the screen's staying on the way it should be. A question from Android on top of this window can swallow a change, so it is said again when the window is back. */
+    private void hold() {
+        int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (stay) getWindow().addFlags(f); else getWindow().clearFlags(f);
+    }
+
+    @Override public void onWindowFocusChanged(boolean on) {
+        super.onWindowFocusChanged(on);
+        if (on) hold();
+    }
 
     @Override protected void onStart() {
         super.onStart();
