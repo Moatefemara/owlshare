@@ -177,7 +177,11 @@ public final class Main extends Activity {
 
     @Override public void onWindowFocusChanged(boolean on) {
         super.onWindowFocusChanged(on);
-        if (on) hold();
+        if (!on) return;
+        hold();
+        // A quick trip to the settings and back can end without a stop and a start: look again at what is allowed.
+        if (c.engine != null) c.env.stale();
+        c.changed();
     }
 
     @Override protected void onStart() {
