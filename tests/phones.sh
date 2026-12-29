@@ -9,5 +9,6 @@ if [ -n "$3" ]; then
 fi
 node tests/phone.mjs "$1" "$2" $S; R=$?
 # Some emulators never finish closing; the run should not wait for them.
+pkill -9 -f owlshare-linux
 setsid nohup sh -c 'sleep 20; pkill -9 -f qemu-system' > /dev/null 2>&1 &
 exit $R

@@ -16,7 +16,16 @@ export class Phone {
   sh(c) { return this.adb('shell', c) }
   sdk() { return this._sdk ??= +this.sh('getprop ro.build.version.sdk') }
   start() { this.sh(`am start -W -n ${PKG}/.Main`) }
+  /** Joins the page. On a new emulator Google's services update themselves, and Android then ends whoever uses them: not this app's doing, so it is opened again. Anything else counts. */
   async look() {
+    const t = this.sh("date '+%m-%d %H:%M:%S.000'").trim()
+    try { await this.join() } catch (e) {
+      const l = this.adb('logcat', '-d', '-b', 'main,system,crash,events', '-t', t).split('\n').filter(l => l.includes(PKG) && /am_kill|am_proc_died|am_crash|am_anr|FATAL|Killing/.test(l) || /FATAL EXCEPTION/.test(l)); console.log('gone?', e.message, l.join('\n').slice(0, 1500))
+      if (!l.some(x => /depends on provider/.test(x)) || l.some(x => /am_crash|am_anr|FATAL/.test(x))) throw e
+      this.start(); await this.join()
+    }
+  }
+  async join() {
     const pid = await until(() => this.sh('pidof ' + PKG).trim(), 20, 'process')
     await until(() => this.sh('cat /proc/net/unix').includes('webview_devtools_remote_' + pid), 40, 'pages')
     this.adb('forward', 'tcp:' + this.view, 'localabstract:webview_devtools_remote_' + pid)
@@ -28,8 +37,8 @@ export class Phone {
     await until(() => this.ev('!!S'), 40, 'first picture')
   }
   /** Whether the app keeps the screen on. Looking at a page keeps it on as well, so nobody looks meanwhile. */
-  async keepsOn(want) {
-    this.ws.close(); const t = Date.now(), on = () => /SCREEN_BRIGHT_WAKE_LOCK[^\n]*WindowManager/.test(this.sh('dumpsys power')); await sleep(1500)
+  async keepsOn(want, meanwhile) {
+    this.ws.close(); const t = Date.now(), on = () => /SCREEN_BRIGHT_WAKE_LOCK[^\n]*WindowManager/.test(this.sh('dumpsys power')); await sleep(1500); if (meanwhile) await meanwhile()
     const v = await until(() => on() === want, 30, 'the screen').then(() => want, () => !want)
     console.log(v ? 'screen kept on' : 'screen free to sleep', 'after', ((Date.now() - t) / 1000).toFixed(1), 's')
     if (v !== want) console.log(this.sh('dumpsys power').split('\n').filter(l => /SCREEN_BRIGHT/.test(l)).join('\n'), this.sh('dumpsys window').split('\n').filter(l => /Window #|KEEP_SCREEN|mHoldScreen|mCurrentFocus/i.test(l)).join('\n'))

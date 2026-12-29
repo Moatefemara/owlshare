@@ -36,8 +36,9 @@ async function main() {
   const give = async (paths) => { for (const p of paths) await lap.api('add', { paths: [p] }); await sleep(500); return (await lap.api('send', { to: [me.id] }))[0] }
   let j = await give([SRC]); await until(async () => (await ph.state()).jobs.some(x => x.state === 'ask' && x.listed), 30, 'the question'); await ph.shot('03-offer')
   const sas = (await job(ph, x => x.id === j)).sas; check('same number on both', sas && sas === (await job(lap, x => x.id === j)).sas)
-  await ph.tapText('استلم'); if (sdk < 30 || sdk === 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message))
-  check('the waiting screen gives way to what comes', await until(() => ph.ev("!sheets.length&&tab==='home'"), 20, 'the home screen').catch(() => false)); check('and nobody waits any more', await until(async () => !await waits(), 10, 'the word').catch(() => false), (await ph.state()).waiting); check('and the screen may sleep again', !await ph.keepsOn(false))
+  // Said yes with nobody looking at the page, as on a phone in someone's hand: an onlooker keeps the screen on, and Android's question on top would then freeze that.
+  await ph.ev("setTimeout(()=>[...document.querySelectorAll('button')].filter(x=>x.innerText.includes('استلم')).pop().click(),1200);1"); const rests = await ph.keepsOn(false, async () => { if (sdk < 30 || sdk === 33) await ph.press('allow', 25).catch(e => console.log('no question from Android:', e.message)); await sleep(1500) })
+  check('the waiting screen gives way to what comes', await until(() => ph.ev("!sheets.length&&tab==='home'"), 20, 'the home screen').catch(() => false)); check('and nobody waits any more', await until(async () => !await waits(), 10, 'the word').catch(() => false), (await ph.state()).waiting); check('and the screen may sleep again', !rests)
   let r = await settled(lap, j, 180), save = (await ph.state()).me.save
   await sleep(500); let rj = await job(ph, x => x.id === j)
   let a = tree(SRC), b = droidTree(ph, save + '/مشروع الفيلا')
