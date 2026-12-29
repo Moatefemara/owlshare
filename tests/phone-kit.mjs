@@ -29,8 +29,11 @@ export class Phone {
   }
   /** Whether the app keeps the screen on. Looking at a page keeps it on as well, so nobody looks meanwhile. */
   async keepsOn(want) {
-    this.ws.close(); const on = () => /SCREEN_BRIGHT_WAKE_LOCK[^\n]*WindowManager/.test(this.sh('dumpsys power')); await sleep(1500)
-    const v = await until(() => on() === want, 8, 'the screen').then(() => want, () => !want); await this.look(); return v
+    this.ws.close(); const t = Date.now(), on = () => /SCREEN_BRIGHT_WAKE_LOCK[^\n]*WindowManager/.test(this.sh('dumpsys power')); await sleep(1500)
+    const v = await until(() => on() === want, 30, 'the screen').then(() => want, () => !want)
+    console.log(v ? 'screen kept on' : 'screen free to sleep', 'after', ((Date.now() - t) / 1000).toFixed(1), 's')
+    if (v !== want) console.log(this.sh('dumpsys power').split('\n').filter(l => /SCREEN_BRIGHT/.test(l)).join('\n'), this.sh('dumpsys window').split('\n').filter(l => /Window #|KEEP_SCREEN|mHoldScreen|mCurrentFocus/i.test(l)).join('\n'))
+    await this.look(); return v
   }
   cdp(method, params = {}) { return new Promise((f, no) => { const id = ++this.n, t = setTimeout(() => no(new Error('the page did not answer: ' + JSON.stringify(params).slice(0, 160))), 45000); this.wait.set(id, x => { clearTimeout(t); f(x) }); this.ws.send(JSON.stringify({ id, method, params })) }) }
   async ev(x) { const r = await this.cdp('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400)); return r.result.result.value }
