@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"image"
 	"net"
 	"net/netip"
 	"os"
@@ -84,12 +85,32 @@ func pickOne(string) (string, error) { return "", errNone }
 func open(p string) error            { return exec.Command("xdg-open", p).Start() }
 func reveal(p string) error          { return exec.Command("xdg-open", filepath.Dir(p)).Start() }
 
+// Drives are given by the tests, since only Windows has a program of its own.
+func (m *machine) Drives() []string {
+	if p := os.Getenv("OWL_DRIVES"); p != "" {
+		return strings.Split(p, ":")
+	}
+	h, _ := os.UserHomeDir()
+	return []string{h}
+}
+func (m *machine) Skip(string, os.FileInfo) bool { return false }
+func shown(string) image.Image                   { return nil }
+func away(string) bool                           { return false }
+
+func (m *machine) places() []owl.M {
+	l := []owl.M{}
+	for _, d := range m.Drives() {
+		l = append(l, owl.M{"n": filepath.Base(d), "p": d, "k": "disk", "free": owl.FreeSpace(d)})
+	}
+	return l
+}
+
 func (m *machine) special(string, owl.M) (any, error) { return nil, owl.Told("error") }
 func (m *machine) Raise() (owl.Spot, error)           { return owl.Spot{}, owl.Told("card") }
 func (m *machine) Join(_, _ string) error             { return owl.Told("card") }
 func (m *machine) Lower()                             {}
 
-func (m *machine) State(s owl.M) {
+func (m *machine) own(s owl.M) {
 	s["can"] = owl.M{"native": true, "camera": true, "reveal": true, "direct": os.Getenv("OWL_WINDOWS") != "", "firewall": os.Getenv("OWL_WINDOWS") != "", "shell": os.Getenv("OWL_WINDOWS") != "", "tray": os.Getenv("OWL_WINDOWS") != "", "autorun": os.Getenv("OWL_WINDOWS") != ""}
 }
 
@@ -100,6 +121,7 @@ func main() {
 		os.Exit(1)
 	}
 	m.given(os.Args[1:])
+	fmt.Println("PICS", m.pics)
 	fmt.Println("SCREEN", u)
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt)

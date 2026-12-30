@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { Phone, Laptop, check, tally, sleep, until, job, settled, hash, tree, droidTree, same, diff, blob, PKG } from './phone-kit.mjs'
+import { finds, typed } from './finds.mjs'
 const [, , APK, OUT, SECOND] = process.argv
 fs.mkdirSync(OUT, { recursive: true })
 async function main() {
@@ -60,16 +61,24 @@ async function main() {
   ph.sh(`cd '${save}' && rm -r مستندات* نموذج*.rvt 'مشروع الفيلا ('*`); await ph.api('trust', { id, on: false }); await ph.api('set', { k: 'bg', v: false }); ph.start(); await sleep(800)
 
   // Phone to laptop.
-  if (sdk >= 30) { check('asks before it may look around', (await ph.state()).perm.files === 'no'); await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await ph.shot('05-need'); ph.sh(`appops set --uid ${PKG} MANAGE_EXTERNAL_STORAGE allow`); await ph.ev('shut()'); ph.sh('input keyevent HOME'); await sleep(800); ph.start(); await until(async () => (await ph.state()).perm.files === 'yes', 15, 'the permission') }
+  if (sdk >= 30) { check('asks before it may look around', (await ph.state()).perm.files === 'no'); await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await until(() => ph.ev("document.body.innerText.includes('اختار من غير إذن')"), 8, 'a way without the permission'); await ph.shot('05-need'); await ph.ev(typed('owl')); check('without it, apps are still found', await until(() => ph.ev("!!document.querySelector('.row mark')"), 15, 'the app').catch(() => false)); await ph.shot('05-need-apps'); ph.sh(`appops set --uid ${PKG} MANAGE_EXTERNAL_STORAGE allow`); await ph.ev('shut()'); ph.sh('input keyevent HOME'); await sleep(800); ph.start(); await until(async () => (await ph.state()).perm.files === 'yes', 15, 'the permission') }
   if (sdk >= 30) { await ph.api('trust', { id, on: true }); await ph.api('set', { k: 'bg', v: true }); await timed(T + '/مستندات', ', all files allowed'); ph.sh('input keyevent HOME'); await sleep(500); await timed(T + '/مستندات', ', all files allowed, screen elsewhere'); await timed(SRC, ', all files allowed, screen elsewhere'); await lap.api('trust', { id: me.id, on: true }); await timed(T + '/نموذج.rvt', ', all files allowed, screen elsewhere'); await back('نموذج.rvt', ', screen elsewhere'); await back('مشروع الفيلا', ', screen elsewhere'); await back('مستندات', ', screen elsewhere'); ph.start(); await sleep(1500); await back('نموذج.rvt'); ph.sh('input keyevent HOME'); await sleep(500); await ph.api('set', { k: 'bg', v: false }); ph.start(); await sleep(800); ph.sh(`cd '${save}' && rm -r مستندات* نموذج*.rvt 'مشروع الفيلا ('*`); await ph.api('trust', { id, on: false }) }
   fs.mkdirSync(T + '/pics'); if (process.env.PICS) for (const f of fs.readdirSync(process.env.PICS)) fs.copyFileSync(path.join(process.env.PICS, f), T + '/pics/' + f)
   ph.sh('mkdir -p /sdcard/DCIM/Camera /sdcard/Movies /sdcard/Music')
   for (const f of fs.readdirSync(T + '/pics')) { const d = /mp4$/.test(f) ? '/sdcard/Movies/' : /mp3$|m4a$/.test(f) ? '/sdcard/Music/' : '/sdcard/DCIM/Camera/'; ph.adb('push', T + '/pics/' + f, d + f); ph.sh(`am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://${d}${f}'`) }
   if (sdk >= 30) ph.sh('content call --uri content://media --method scan_volume --arg external_primary'); await sleep(2500)
-  const pics = await ph.api('gallery', { k: 'pic', from: 0, n: 90 }), vids = await ph.api('gallery', { k: 'vid', from: 0, n: 90 }), apps = await ph.api('gallery', { k: 'app', from: 0, n: 90 })
-  console.log('gallery', pics.length, vids, apps.map(x => x.name)); check('gallery', !process.env.PICS || pics.length >= 6 && vids.length >= 1)
-  await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await sleep(1500); check('small pictures', !process.env.PICS || await until(() => ph.ev(`[...document.querySelectorAll('.cell img')].filter(x=>x.naturalWidth>50).length>3`), 12, 'the small pictures').catch(() => false)); if (pics.length) for (const i of [0, 1, 3]) await ph.tap('.cell', i); await sleep(2500); await ph.shot('06-pick')
-  await ph.tapText('ملفات وفولدرات'); await sleep(400); await ph.shot('07-places'); await ph.tapText('تطبيقات'); await sleep(1200); await ph.shot('08-apps'); await ph.ev('shut()')
+  // A storage with many thousands of files, carried over in one piece.
+  const MANY = +(process.env.MANY || 20000); execSync(`python3 tests/tree.py ${T}/many ${MANY} && tar cf ${T}/many.tar -C ${T}/many .`, { env: { ...process.env, SMALL: '1', LC_ALL: 'C.UTF-8' } }); ph.adb('push', T + '/many.tar', '/data/local/tmp/many.tar')
+  ph.sh('cd /sdcard && tar xf /data/local/tmp/many.tar 2>&1 | tail -2; rm /data/local/tmp/many.tar'); console.log('files on the phone', ph.sh('find /sdcard -type f | wc -l').trim())
+  ph.sh('am force-stop ' + PKG); await sleep(800); ph.start(); await ph.look(); await sleep(800); await ph.tap('nav button', 0)
+  await finds({ ev: x => ph.ev(x), api: (w, a) => ph.api(w, a), sleep, until, check, shot: n => ph.shot(n), many: MANY })
+  await until(async () => (await ph.state()).basket.items.every(x => !x.counting), 20, 'the count'); await lap.api('trust', { id: me.id, on: true }); let fj = (await ph.api('send', { to: [id] }))[0]; r = await settled(ph, fj, 90); const L = T + '/lap/OWLSHARE/', M = T + '/many/Documents/'
+  check('what was found arrives, identical', r.state === 'done' && hash(L + 'جدول الأبواب والشبابيك.dwg') === hash(M + 'مشروع مستشفى النصر/لوحات/جدول الأبواب والشبابيك.dwg') && hash(L + 'Villa_Facade_A1.DXF') === hash(T + '/many/Download/Villa_Facade_A1.DXF') && fs.statSync(L + 'فولدر الأبواب').isDirectory(), r.state, r.why)
+  const known = async k => (await until(async () => { const r = await ph.api('find', { k, n: 90 }); return !r.busy && r }, 60, 'the look')).items
+  await ph.api('find', { fresh: true }); const pics = await known('pic'), vids = (await ph.api('find', { q: 'VID_2026121' })).items, apps = (await known('app')).filter(x => x.key.startsWith('a:'))
+  console.log('gallery', pics.length, vids, apps.map(x => x.name)); check('gallery', !process.env.PICS || pics.length >= 6 && vids.length >= 1 && vids[0].dur > 0)
+  await ph.tap('nav button', 0); await ph.tap('.dock .b.p'); await ph.tapText('صور'); if (process.env.PICS) await ph.ev(typed('IMG_2026120')); await sleep(1500); check('small pictures', !process.env.PICS || await until(() => ph.ev(`[...document.querySelectorAll('.cell img')].filter(x=>x.naturalWidth>50).length>3`), 12, 'the small pictures').catch(() => false)); if (pics.length) for (const i of [0, 1, 3]) await ph.tap('.cell', i); await sleep(1500); await ph.shot('06-pick')
+  await ph.ev(typed('')); await ph.tapText('فولدرات'); await sleep(400); await ph.shot('07-places'); await ph.tapText('تطبيقات'); await sleep(1200); await ph.shot('08-apps'); await ph.ev('shut()')
   await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا'] }); await sleep(1200); await ph.shot('09-ready')
   await lap.api('trust', { id: me.id, on: true }); j = (await ph.api('send', { to: [id] }))[0]
   await until(async () => { const x = await job(ph, x => x.id === j); return x && (x.done > x.bytes * .4 || /done|fail|stop|no/.test(x.state)) }, 60, 'the middle').catch(() => {}); await ph.shot('10-sending'); await ph.tap('nav button', 1); await ph.shot('10-sending-list'); await ph.tap('nav button', 0); r = await settled(ph, j, 180); b = tree(T + '/lap/OWLSHARE/مشروع الفيلا')

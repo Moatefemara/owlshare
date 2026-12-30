@@ -5,6 +5,7 @@ import path from 'node:path'
 import os from 'node:os'
 import crypto from 'node:crypto'
 import { moves } from './moves.mjs'
+import { finds } from './finds.mjs'
 const OUT = process.argv[2], EXE = path.resolve('build/OWLSHARE.exe'); fs.mkdirSync(OUT, { recursive: true })
 const sleep = ms => new Promise(f => setTimeout(f, ms)); let bad = 0
 const check = (n, v, ...m) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, ...m) }
@@ -32,6 +33,17 @@ async function main() {
     r.stdin.write('wait\n'); check('Windows sees who waits to receive', await until(() => ev("!!document.querySelector('.dev.waits')"), 8, 'the mark').catch(() => false)); await sleep(600); shot('win-waits'); r.stdin.write('nowait\n')
     await ev("document.querySelector('.ways .take').click()"); check('Windows waits to receive', await until(async () => (await api('state')).waiting && ev("!!document.querySelector('.take .qr svg')"), 8, 'the code').catch(() => false)); await sleep(900); shot('win-take')
     await ev('owl.up()'); check('and stops when closed', await until(async () => !(await api('state')).waiting, 8, 'the end').catch(() => false))
+  }
+  // The search, over all the drives this Windows has.
+  const F = 'C:\\owl-find'; execFileSync('python', ['tests/tree.py', F, '20000'], { env: { ...process.env, SMALL: '1', PYTHONUTF8: '1' }, stdio: 'inherit' }); fs.mkdirSync(F + '\\pics'); fs.copyFileSync('docs/phone-1.png', F + '\\pics\\شاشة.png'); fs.writeFileSync(F + '\\pics\\hidden.dwg', 'x'); execSync(`attrib +h "${F}\\pics\\hidden.dwg"`)
+  ps(`Add-Type -A System.Drawing;$i=[Drawing.Image]::FromFile('${F}\\pics\\شاشة.png');$i.Save('${F}\\pics\\صورة.jfif',[Drawing.Imaging.ImageFormat]::Jpeg)`)
+  if (globalThis.ev) {
+    await finds({ ev, api, sleep, until, check, shot: async n => { await sleep(700); shot('win-' + n) }, many: 20000, win: true })
+    check('Windows keeps its own files out', (await api('find', { q: 'notepad.exe', k: 'app' })).items.every(x => !/^C:\\Windows/i.test(x.at)) && (await api('find', { q: 'hidden.dwg' })).total === 0)
+    console.log('places', (await api('state')).roots); check('the folders everyone uses come first', (await api('state')).roots[0].n === 'سطح المكتب' && (await api('state')).roots.some(x => x.p === 'C:\\'))
+    const small = async n => { const t = Date.now(), r = await fetch((await api('state')).pics + '/thumb?t=' + key + '&k=' + encodeURIComponent('f:' + F + '\\pics\\' + n)); return [r.status, (await r.arrayBuffer()).byteLength, Date.now() - t] }
+    const a = await small('شاشة.png'), b = await small('صورة.jfif'); check('small pictures', a[0] === 200 && b[0] === 200 && a[1] < 60000, a, 'and the one Windows itself draws', b)
+    await api('empty')
   }
   await api('add', { paths: [S] }); await sleep(1500); if (globalThis.ev) shot('win-ready')
   const j = (await api('send', { to: [id] }))[0]; const e = await until(async () => { const x = (await api('state')).jobs.find(x => x.id === j); return x && ['done', 'fail', 'no', 'held'].includes(x.state) && x }, 90, 'sending')

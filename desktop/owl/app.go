@@ -29,6 +29,7 @@ type Host interface {
 	Raise() (Spot, error)
 	Join(ssid, pass string) error
 	Lower()
+	Storage
 }
 
 // Spot is a direct link that stands.
@@ -52,6 +53,7 @@ type thing struct {
 type App struct {
 	E    *Engine
 	h    Host
+	Find *Finder
 	Ver  string
 	mu   sync.Mutex
 	box  []*thing
@@ -62,7 +64,7 @@ type App struct {
 }
 
 // NewApp puts the app on an engine.
-func NewApp(e *Engine, h Host) *App { return &App{E: e, h: h, direct: "off"} }
+func NewApp(e *Engine, h Host) *App { return &App{E: e, h: h, Find: NewFinder(h), direct: "off"} }
 
 func (a *App) change(f func()) { a.mu.Lock(); f(); a.mu.Unlock(); a.E.changed() }
 
@@ -177,6 +179,30 @@ func (a *App) do(word string, m M) (any, error) {
 				a.Add(Item{Path: strings.TrimPrefix(s, "f:")})
 			}
 		}
+	case "find":
+		return a.Find.Find(m, a.have()), nil
+	case "add-all":
+		have := a.have()
+		for _, x := range a.Find.all(m) {
+			if p := x.path(); !have[p] {
+				a.put(Item{Path: p}, true)
+			}
+		}
+		e.changed()
+	case "drop-all":
+		out := map[string]bool{}
+		for _, x := range a.Find.all(m) {
+			out[x.path()] = true
+		}
+		a.change(func() {
+			var l []*thing
+			for _, t := range a.box {
+				if !out[t.Path] {
+					l = append(l, t)
+				}
+			}
+			a.box = l
+		})
 	case "drop-key", "take-out":
 		a.change(func() {
 			for i, t := range a.box {
@@ -226,7 +252,7 @@ func (a *App) do(word string, m M) (any, error) {
 		e.Store.unlog("", true)
 		e.changed()
 	case "ls":
-		return ls(m.str("path"))
+		return a.ls(m.str("path"))
 	case "card":
 		return a.card(), nil
 	case "scan":
@@ -315,8 +341,10 @@ func (a *App) again(id string) error {
 var kinds = map[string]string{}
 
 func init() {
-	for k, l := range map[string]string{"pic": "jpg jpeg png gif webp heic heif bmp tif tiff svg avif dng raw", "vid": "mp4 mkv avi mov 3gp webm m4v ts wmv flv", "snd": "mp3 m4a aac wav ogg opus flac amr wma",
-		"app": "apk apks xapk exe msi", "zip": "zip rar 7z tar gz"} {
+	for k, l := range map[string]string{"pic": "jpg jpeg jfif png gif webp heic heif bmp tif tiff svg avif dng raw psd", "vid": "mp4 mkv avi mov 3gp webm m4v ts wmv flv mpg mpeg", "snd": "mp3 m4a aac wav ogg opus flac amr wma",
+		"app": "apk apks xapk exe msi", "zip": "zip rar 7z tar gz iso",
+		"cad": "dwg dxf dwt dws dwf dwfx dgn rvt rfa rte ifc skp nwd nwc nwf 3dm 3ds max step stp iges igs stl sldprt sldasm plt e2k edb sdb",
+		"doc": "pdf doc docx docm dot dotx rtf odt txt md csv xls xlsx xlsm xlsb xlt xltx ods ppt pptx pps ppsx odp epub mpp xer vsd vsdx pub one htm html xps"} {
 		for _, x := range strings.Fields(l) {
 			kinds["."+x] = k
 		}
@@ -327,11 +355,25 @@ func kindOfFile(n string) string {
 	if k := kinds[strings.ToLower(filepath.Ext(n))]; k != "" {
 		return k
 	}
-	return "doc"
+	return "file"
 }
 
 // Add puts a file or folder among those to send, and says whether it did.
-func (a *App) Add(it Item) bool {
+func (a *App) Add(it Item) bool { return a.put(it, false) }
+
+// have gives the paths that are among those to send.
+func (a *App) have() map[string]bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	m := map[string]bool{}
+	for _, t := range a.box {
+		m[t.Path] = true
+	}
+	return m
+}
+
+// put adds one. With many at once, fresh says that the caller knows it is not there yet.
+func (a *App) put(it Item, fresh bool) bool {
 	fi, err := os.Stat(it.Path)
 	if err != nil {
 		return false
@@ -342,6 +384,9 @@ func (a *App) Add(it Item) bool {
 	}
 	a.mu.Lock()
 	for _, x := range a.box {
+		if fresh {
+			break
+		}
 		if x.Path == it.Path {
 			a.mu.Unlock()
 			return true
@@ -372,7 +417,9 @@ func (a *App) Add(it Item) bool {
 			a.change(func() { t.size, t.files, t.counting = s.m.bytes, s.m.files, false })
 		}()
 	}
-	a.E.changed()
+	if !fresh {
+		a.E.changed()
+	}
 	return true
 }
 
@@ -415,32 +462,33 @@ func (a *App) send(m M) (any, error) {
 	return ids, nil
 }
 
-func ls(p string) (any, error) {
+func (a *App) ls(p string) (any, error) {
 	l, err := os.ReadDir(p)
 	if err != nil {
 		return nil, Told("closed")
 	}
 	c := collate.New(language.Arabic, collate.Numeric)
-	sort.SliceStable(l, func(a, b int) bool {
-		if l[a].IsDir() != l[b].IsDir() {
-			return l[a].IsDir()
+	sort.SliceStable(l, func(i, j int) bool {
+		if l[i].IsDir() != l[j].IsDir() {
+			return l[i].IsDir()
 		}
-		return c.CompareString(l[a].Name(), l[b].Name()) < 0
+		return c.CompareString(l[i].Name(), l[j].Name()) < 0
 	})
-	r := []M{}
+	r, have := []M{}, a.have()
 	for _, x := range l {
-		if strings.HasPrefix(x.Name(), ".") || len(r) >= 5000 {
+		if strings.HasPrefix(x.Name(), ".") || len(r) >= 50000 {
 			continue
 		}
 		fi, err := x.Info()
-		if err != nil {
+		if err != nil || a.h.Skip(filepath.Join(p, x.Name()), fi) {
 			continue
 		}
 		k := "dir"
 		if !x.IsDir() {
 			k = kindOfFile(x.Name())
 		}
-		r = append(r, M{"n": x.Name(), "p": filepath.Join(p, x.Name()), "d": x.IsDir(), "s": fi.Size(), "t": fi.ModTime().UnixMilli(), "k": k})
+		at := filepath.Join(p, x.Name())
+		r = append(r, M{"n": x.Name(), "p": at, "d": x.IsDir(), "s": fi.Size(), "t": fi.ModTime().UnixMilli(), "k": k, "on": have[at]})
 	}
 	return M{"path": p, "items": r}, nil
 }

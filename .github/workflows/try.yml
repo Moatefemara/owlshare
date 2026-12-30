@@ -139,4 +139,4 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache-dependency-path: desktop/go.sum }
-      - run: tests/make.sh; sudo -E env "PATH=$PATH" "GOPATH=$(go env GOPATH)" tests/all.sh
+      - run: tests/make.sh; python3 tests/find.py && python3 tests/find.py 250000 && sudo -E env "PATH=$PATH" "GOPATH=$(go env GOPATH)" tests/all.sh

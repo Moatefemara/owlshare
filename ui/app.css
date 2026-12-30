@@ -222,6 +222,32 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
 .spin{width:20px;height:20px;border-radius:50%;border:2.4px solid var(--lead);border-top-color:var(--white);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(1turn)}}
 
+/* looking for things to send */
+.find{display:flex;align-items:center;margin:4px 20px 10px;background:var(--card);border:1.5px solid var(--raised);border-radius:14px;padding:0 14px;color:var(--grey);flex:none}
+.find:focus-within{border-color:var(--lead)}
+.find input{flex:1;min-width:0;min-height:46px;padding:0 11px;color:var(--white);user-select:text;-webkit-user-select:text;unicode-bidi:plaintext;text-align:right}
+.find input:focus-visible{outline:0}
+.find input::placeholder{color:var(--grey)}
+.find button{width:34px;height:34px;display:grid;place-items:center;margin-left:-8px;border-radius:10px}
+.find svg.i{width:20px;height:20px}
+.kinds{flex:none}
+.sift,.opts{display:flex;flex:none;padding:0 20px 10px;overflow-x:auto;scrollbar-width:none}
+.sift::-webkit-scrollbar,.opts::-webkit-scrollbar{display:none}
+.sift button{display:flex;align-items:center;color:var(--grey);font-size:13.5px;padding:5px 0 5px 4px;margin-left:16px;white-space:nowrap;flex:none}
+.sift button svg.i{width:17px;height:17px;margin-right:2px;transition:transform .18s}
+.sift button.open svg.i{transform:rotate(180deg)}
+.sift button.on,.sift button.open{color:var(--white)}
+.sift button.on{font-weight:600}
+.sift .far{margin-right:auto;margin-left:0}
+.opts{animation:rise .2s var(--ease)}
+.opts button{padding:8px 13px;margin-left:6px;border-radius:11px;background:var(--raised);color:var(--silver);white-space:nowrap;font-size:13.5px;flex:none}
+.opts button.on{background:var(--silver);color:var(--ink);font-weight:600}
+.lab.day{padding:4px 4px 0;margin-bottom:-6px}.lab+.lab.day{margin-top:-10px}
+.hit small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumbs{flex:none}
+.hit{display:flex;gap:13px;align-items:center;flex:1;min-width:0;text-align:start}
+mark{background:var(--lead);color:var(--white);border-radius:3px}
+
 /* a laptop has room for two halves */
 @media(min-width:880px){
  .shell.wide main{flex-direction:row}
@@ -233,7 +259,7 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
  .dev{width:124px}.dev b{max-width:124px;font-size:14px}.dev .ring{width:74px;height:74px}.dev .ring svg.i{width:31px;height:31px}
  .veil{align-items:center}
  .sheet{border-radius:26px;border:1px solid var(--raised);max-height:90%}
- .sheet.full{height:86%}
+ .sheet.full{height:86%}.sheet.picks{max-width:860px}.sheet.picks .grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}.picks .tabs{flex-wrap:wrap;padding-bottom:4px}.picks .tabs button{margin-bottom:6px}
  .sheet>header:before{display:none}
  .toast{top:auto;bottom:26px;left:calc(min(38.8vw,430px) + 24px);right:24px}
  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--raised);border-radius:5px;border:2px solid var(--bg)}
@@ -243,7 +269,7 @@ h3.name{display:flex;gap:6px;min-width:0}h3.name bdi{overflow:hidden;text-overfl
 /* For a phone whose WebView was never updated: no aspect-ratio before Chrome 88, no gap in rows before 84. */
 @supports not (aspect-ratio:1){.cell:before,.qr:before,.cam:before{content:"";display:block;padding-top:100%;grid-area:1/1}.cell>.i,.qr>svg{grid-area:1/1}.cell .nm{position:absolute}.qr>svg{height:auto}.cam video{position:absolute;top:0;left:0}}
 .old .tray>*+*,.old .job .top>*+*,.old .busy>*+*{margin-right:12px}.old .row>*+*,.old .g13>*+*{margin-right:13px}.old .g14>*+*,.old .step>*+*{margin-right:14px}
-.old header>*+*,.old .note>*+*{margin-right:9px}.old .seg>*+*,.old .crumbs>*+*{margin-right:4px}.old .tabs>*+*,.old h3.name>*+*{margin-right:6px}
+.old header>*+*,.old .note>*+*{margin-right:9px}.old .seg>*+*,.old .crumbs>*+*{margin-right:4px}.old .tabs>*+*,.old .hit>*+*,.old h3.name>*+*{margin-right:6px}
 .old .b>*+*,.old .b>span:first-child{margin-right:9px}.old .b>.i:first-child{margin-left:9px}.old .b>.i:first-child+*{margin-right:0}.old .chip>.i:first-child{margin-left:5px}
 .old .ways>*+*{margin-right:10px}
 .old .pair{margin:-5px}.old .pair>*{margin:5px}.old .facts>*{margin-left:16px}.old .acts>*{margin:0 0 6px 8px}

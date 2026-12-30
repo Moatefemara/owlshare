@@ -24,7 +24,7 @@ import (
 )
 
 // Version is the version people see.
-const Version = "1.2"
+const Version = "1.3"
 
 //go:embed all:web
 var web embed.FS
@@ -41,6 +41,11 @@ type machine struct {
 	ding func()
 
 	drops sync.Map
+	pics  string
+
+	pmu   sync.Mutex
+	pat   time.Time
+	plist []owl.M
 	extra
 }
 
@@ -74,6 +79,17 @@ func (m *machine) Save() string {
 }
 
 func (m *machine) Arrived([]string) {}
+
+// State adds what this machine knows to the picture.
+func (m *machine) State(s owl.M) {
+	m.own(s)
+	m.pmu.Lock()
+	defer m.pmu.Unlock()
+	if time.Since(m.pat) > 5*time.Second {
+		m.plist, m.pat = m.places(), time.Now()
+	}
+	s["roots"], s["pics"] = m.plist, "http://"+m.pics
+}
 
 func (m *machine) Changed() {
 	select {
@@ -158,6 +174,12 @@ func (m *machine) serve() (string, error) {
 		return "", err
 	}
 	host := ln.Addr().String()
+	// Small pictures come from an address of their own, so that a page full of them never holds up a search.
+	pics, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		return "", err
+	}
+	m.pics = pics.Addr().String()
 	k := make([]byte, 16)
 	rand.Read(k)
 	key := hex.EncodeToString(k)
@@ -218,12 +240,17 @@ func (m *machine) serve() (string, error) {
 		}
 	})
 	mux.HandleFunc("GET /thumb", func(w http.ResponseWriter, r *http.Request) {
-		p := strings.TrimPrefix(r.URL.Query().Get("k"), "f:")
-		if fi, err := os.Stat(p); r.URL.Query().Get("t") != key || err != nil || !fi.Mode().IsRegular() || fi.Size() > 16<<20 || !strings.Contains(" .jpg .jpeg .png .gif .webp .bmp ", " "+strings.ToLower(filepath.Ext(p))+" ") {
+		var b []byte
+		if r.URL.Query().Get("t") == key {
+			b = small(strings.TrimPrefix(r.URL.Query().Get("k"), "f:"))
+		}
+		if b == nil {
 			w.WriteHeader(404)
 			return
 		}
-		http.ServeFile(w, r, p)
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "max-age=600")
+		w.Write(b)
 	})
 	// The windows of a second start hand over what they were given.
 	mux.HandleFunc("POST /start", func(w http.ResponseWriter, r *http.Request) {
@@ -239,13 +266,14 @@ func (m *machine) serve() (string, error) {
 	})
 	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only this machine's own window may talk here, whatever name a web page gives this address.
-		if r.Host != host {
+		if r.Host != host && (r.Host != m.pics || r.URL.Path != "/thumb") {
 			w.WriteHeader(403)
 			return
 		}
 		mux.ServeHTTP(w, r)
 	})}
 	go srv.Serve(ln)
+	go srv.Serve(pics)
 	u := "http://" + host + "/"
 	b, _ := json.Marshal([]string{u, key})
 	os.WriteFile(filepath.Join(dataDir(), "running.json"), b, 0o600)

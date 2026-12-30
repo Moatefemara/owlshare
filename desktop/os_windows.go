@@ -103,6 +103,72 @@ func (m *machine) Nets() []owl.Net {
 	return l
 }
 
+// ---- where files live
+
+const cloud = 0x400000 | 0x1000 // kept in the cloud: opening one would fetch it
+
+func (m *machine) Drives() []string {
+	l := []string{}
+	b, _ := windows.GetLogicalDrives()
+	for i := range 26 {
+		p := string(rune('A'+i)) + `:\`
+		u, _ := windows.UTF16PtrFromString(p)
+		if b>>i&1 == 0 {
+			continue
+		}
+		if t := windows.GetDriveType(u); t == windows.DRIVE_FIXED || t == windows.DRIVE_REMOVABLE || t == windows.DRIVE_REMOTE || t == windows.DRIVE_RAMDISK {
+			l = append(l, p)
+		}
+	}
+	return l
+}
+
+var system = map[string]bool{"windows": true, "windows.old": true, "program files": true, "program files (x86)": true, "programdata": true, "recovery": true, "perflogs": true, "msocache": true, "$recycle.bin": true, "system volume information": true, "$windows.~bt": true, "$windows.~ws": true}
+
+// Skip leaves out what Windows hides and what belongs to Windows and its programs.
+func (m *machine) Skip(p string, fi os.FileInfo) bool {
+	if a, ok := fi.Sys().(*syscall.Win32FileAttributeData); ok && (a.FileAttributes&windows.FILE_ATTRIBUTE_HIDDEN != 0 || a.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0 && !fi.IsDir()) {
+		return true
+	}
+	return fi.IsDir() && len(filepath.Dir(p)) == 3 && system[strings.ToLower(fi.Name())]
+}
+
+func away(p string) bool {
+	u, err := windows.UTF16PtrFromString(p)
+	if err != nil {
+		return true
+	}
+	a, err := windows.GetFileAttributes(u)
+	return err != nil || a&cloud != 0
+}
+
+// places are where a person looks first: the folders everyone uses, then the drives.
+func (m *machine) places() []owl.M {
+	l := []owl.M{}
+	for _, x := range []struct {
+		id   *windows.KNOWNFOLDERID
+		n, k string
+	}{{windows.FOLDERID_Desktop, "سطح المكتب", "laptop"}, {windows.FOLDERID_Documents, "المستندات", "doc"}, {windows.FOLDERID_Downloads, "التنزيلات", "down"}, {windows.FOLDERID_Pictures, "الصور", "pic"}, {windows.FOLDERID_Videos, "الفيديو", "vid"}} {
+		if p, err := windows.KnownFolderPath(x.id, 0); err == nil {
+			if fi, err := os.Stat(p); err == nil && fi.IsDir() {
+				l = append(l, owl.M{"n": x.n, "p": p, "k": x.k})
+			}
+		}
+	}
+	for _, p := range m.Drives() {
+		o := owl.M{"n": "القرص " + p[:1], "p": p, "k": "disk"}
+		u, _ := windows.UTF16PtrFromString(p)
+		// A network drive that is out of reach would hold the screen up.
+		if windows.GetDriveType(u) == windows.DRIVE_REMOTE {
+			o["n"] = "درايف الشبكة " + p[:1]
+		} else {
+			o["free"] = owl.FreeSpace(p)
+		}
+		l = append(l, o)
+	}
+	return l
+}
+
 func pick(dirs bool) ([]string, error) {
 	o := []zenity.Option{zenity.Title("OWLSHARE")}
 	if dirs {
@@ -258,7 +324,7 @@ func (m *machine) hasWifi() bool {
 	return err == nil
 }
 
-func (m *machine) State(s owl.M) {
+func (m *machine) own(s owl.M) {
 	s["can"] = owl.M{"native": true, "camera": true, "reveal": true, "direct": m.hasWifi(), "firewall": true, "shell": true, "tray": true, "autorun": true}
 	s["fw"] = m.allowed()
 	s["shell"] = keyIs(menus[0]+`\command`, "", `"`+exe()+`" "%1"`)

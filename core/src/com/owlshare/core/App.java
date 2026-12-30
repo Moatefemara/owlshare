@@ -6,6 +6,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,12 +31,15 @@ public final class App {
         void lower();
         /** Whether this device can carry a direct link and the shared network side by side. */
         boolean canLift();
+        /** Where the things to send live. */
+        Finder.Places places();
     }
 
     static final String ABC = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 
     public final Engine e;
     private final Host h;
+    public final Finder finder;
 
     private static final class Thing { Source.Node node; long id, size; int files; boolean dir, counting; String kind; }
     private final List<Thing> basket = new ArrayList<Thing>();
@@ -46,6 +52,7 @@ public final class App {
     public App(Engine e, Host h) {
         this.e = e;
         this.h = h;
+        finder = new Finder(h.places());
         Engine.go("lift", new Runnable() { public void run() { lifting(); } });
     }
 
@@ -125,6 +132,9 @@ public final class App {
             case "state": return state();
             case "add": { for (Object p : a.arr("paths")) add(new Source.FileNode(new File(String.valueOf(p)))); for (Object k : a.arr("keys")) { Source.Node n = node(String.valueOf(k)); if (n != null) add(n); } return null; }
             case "drop-key": synchronized (basket) { for (int i = 0; i < basket.size(); i++) if (a.str("key").equals(basket.get(i).node.key())) { basket.remove(i); break; } } e.env.changed(); return null;
+            case "find": return finder.find(a, keys());
+            case "add-all": { HashSet<String> have = keys(); for (Finder.Item x : finder.all(a)) { Source.Node n = node(x.key()); if (n != null) add(n, have); } return null; }
+            case "drop-all": { HashSet<String> out = new HashSet<String>(); for (Finder.Item x : finder.all(a)) out.add(x.key()); synchronized (basket) { for (Iterator<Thing> i = basket.iterator(); i.hasNext(); ) if (out.contains(i.next().node.key())) i.remove(); } e.env.changed(); return null; }
             case "take-out": synchronized (basket) { for (int i = 0; i < basket.size(); i++) if (basket.get(i).id == a.num("i")) { basket.remove(i); break; } } e.env.changed(); return null;
             case "empty": synchronized (basket) { basket.clear(); } e.env.changed(); return null;
             case "send": return send(a);
@@ -186,7 +196,16 @@ public final class App {
     }
 
     /** Puts a thing among those to send. */
-    public void add(final Source.Node n) {
+    public void add(Source.Node n) { add(n, null); }
+
+    private HashSet<String> keys() {
+        HashSet<String> l = new HashSet<String>();
+        synchronized (basket) { for (Thing t : basket) if (t.node.key() != null) l.add(t.node.key()); }
+        return l;
+    }
+
+    /** With many at once, have holds the keys that are already there. */
+    private void add(final Source.Node n, HashSet<String> have) {
         final Thing t = new Thing();
         t.node = n;
         t.dir = n.dir();
@@ -195,7 +214,8 @@ public final class App {
         t.files = t.dir ? 0 : 1;
         synchronized (basket) {
             String k = n.key();
-            if (k != null) for (Thing x : basket) if (k.equals(x.node.key())) return;
+            if (have != null) { if (k != null && !have.add(k)) return; }
+            else if (k != null) for (Thing x : basket) if (k.equals(x.node.key())) return;
             t.id = nextId++;
             basket.add(t);
         }
@@ -219,15 +239,18 @@ public final class App {
         e.env.changed();
     }
 
+    private static final HashMap<String, String> KINDS = new HashMap<String, String>();
+    static {
+        String[] l = {"pic", "jpg jpeg jfif png gif webp heic heif bmp tif tiff svg avif dng raw psd", "vid", "mp4 mkv avi mov 3gp webm m4v ts wmv flv mpg mpeg", "snd", "mp3 m4a aac wav ogg opus flac amr wma",
+                "app", "apk apks xapk exe msi", "zip", "zip rar 7z tar gz iso",
+                "cad", "dwg dxf dwt dws dwf dwfx dgn rvt rfa rte ifc skp nwd nwc nwf 3dm 3ds max step stp iges igs stl sldprt sldasm plt e2k edb sdb",
+                "doc", "pdf doc docx docm dot dotx rtf odt txt md csv xls xlsx xlsm xlsb xlt xltx ods ppt pptx pps ppsx odp epub mpp xer vsd vsdx pub one htm html xps"};
+        for (int i = 0; i < l.length; i += 2) for (String x : l[i + 1].split(" ")) KINDS.put(x, l[i]);
+    }
+
     static String kind(String n) {
-        int d = n.lastIndexOf('.');
-        String x = d < 0 ? "" : n.substring(d + 1).toLowerCase(java.util.Locale.ROOT);
-        if (" jpg jpeg png gif webp heic heif bmp tif tiff svg avif dng raw ".contains(" " + x + " ")) return "pic";
-        if (" mp4 mkv avi mov 3gp webm m4v ts wmv flv ".contains(" " + x + " ")) return "vid";
-        if (" mp3 m4a aac wav ogg opus flac amr wma ".contains(" " + x + " ")) return "snd";
-        if (" apk apks xapk exe msi ".contains(" " + x + " ")) return "app";
-        if (" zip rar 7z tar gz ".contains(" " + x + " ")) return "zip";
-        return "doc";
+        String k = KINDS.get(n.substring(n.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT));
+        return k == null || n.lastIndexOf('.') < 0 ? "file" : k;
     }
 
     private Engine.Target target(String id) {
@@ -280,11 +303,14 @@ public final class App {
             return a != b ? a ? -1 : 1 : c.compare(x.getName(), y.getName());
         } });
         Json.Arr r = new Json.Arr();
+        HashSet<String> have = keys();
         for (File f : l) {
             if (f.getName().startsWith(".")) continue;
             boolean dir = isdir.get(f);
-            r.add(Json.obj().set("n", f.getName()).set("p", f.getPath()).set("d", dir).set("s", dir ? 0L : f.length()).set("t", f.lastModified()).set("k", dir ? "dir" : kind(f.getName())));
-            if (r.size() >= 5000) break;
+            Json.Obj o = Json.obj().set("n", f.getName()).set("p", f.getPath()).set("d", dir).set("s", dir ? 0L : f.length()).set("t", f.lastModified()).set("k", dir ? "dir" : kind(f.getName()));
+            if (have.contains("f:" + f.getPath())) o.set("on", true);
+            r.add(o);
+            if (r.size() >= 50000) break;
         }
         return Json.obj().set("path", d.getPath()).set("items", r);
     }

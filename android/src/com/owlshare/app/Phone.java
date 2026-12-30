@@ -49,7 +49,6 @@ final class Phone implements App.Host {
 
     public Object call(String w, Json.Obj a) throws Exception {
         switch (w) {
-            case "gallery": return gallery(a.str("k"), (int) a.num("from"), (int) Math.max(1, Math.min(500, a.num("n"))));
             case "perm": return perm(a.str("k"));
             case "system-pick": return pick(a.str("k"));
             case "copy": ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("OWLSHARE", a.str("text"))); return null;
@@ -127,54 +126,54 @@ final class Phone implements App.Host {
 
     // ---- what is on the phone
 
-    private Json.Arr gallery(String k, int from, int n) {
-        if (k.equals("app")) return apps(from, n);
-        Json.Arr r = new Json.Arr();
-        int type = k.equals("pic") ? 1 : k.equals("vid") ? 3 : 2;
-        String[] what = type == 1 ? new String[]{"_id", "_data", "_display_name", "_size"} : new String[]{"_id", "_data", "_display_name", "_size", "duration"};
-        Uri u = MediaStore.Files.getContentUri("external");
-        if (Build.VERSION.SDK_INT < 29 && type != 1) u = type == 3 ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
-        String sel = Build.VERSION.SDK_INT < 29 && type != 1 ? "_size>0" : "media_type=" + type + " AND _size>0";
-        // Android counts a drawing (dwg, dxf) as a picture that it cannot show.
-        if (type == 1) sel += " AND (mime_type IS NULL OR mime_type NOT LIKE 'image/vnd.d%')";
-        Cursor q = null;
-        try {
-            q = c.getContentResolver().query(u, what, sel, null, type == 2 ? "_display_name COLLATE NOCASE" : "date_modified DESC, _id DESC");
-            if (q == null) return r;
-            for (boolean ok = q.moveToPosition(from); ok && r.size() < n; ok = q.moveToNext()) {
-                String p = q.getString(1);
-                if (p == null) continue;
-                String nm = q.getString(2);
-                r.add(Json.obj().set("key", "f:" + p).set("name", nm == null ? new File(p).getName() : nm).set("size", q.getLong(3)).set("dur", type == 1 ? 0L : q.getLong(4)));
+    private volatile java.util.HashMap<String, Long> plays = new java.util.HashMap<String, Long>();
+
+    public Finder.Places places() {
+        return new Finder.Places() {
+            public List<File> drives() { return c.files() ? volumes() : new ArrayList<File>(); }
+
+            /** Android keeps a list of its own. It may be a little old, but it is there at once. */
+            public void quick(File drive, Finder.Out out) {
+                Cursor q = null;
+                try {
+                    String at = drive.getPath() + "/";
+                    q = c.getContentResolver().query(MediaStore.Files.getContentUri("external"), new String[]{"_data", "_size", "date_modified"}, "mime_type IS NOT NULL AND _size>0", null, null);
+                    while (q != null && q.moveToNext()) { String p = q.getString(0); if (p != null && p.startsWith(at)) out.put(p, q.getLong(1), q.getLong(2) * 1000, false); }
+                } catch (RuntimeException x) { c.engine.note("quick " + x); }
+                finally { if (q != null) q.close(); }
             }
-        } catch (RuntimeException x) { c.engine.note("gallery " + x); }
-        finally { if (q != null) q.close(); }
-        return r;
+
+            public void more(Finder.Out out) {
+                if (c.files()) {
+                    java.util.HashMap<String, Long> m = new java.util.HashMap<String, Long>();
+                    for (Uri u : new Uri[]{MediaStore.Video.Media.EXTERNAL_CONTENT_URI, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI}) {
+                        Cursor q = null;
+                        try {
+                            q = c.getContentResolver().query(u, new String[]{"_data", "duration"}, "duration>0", null, null);
+                            while (q != null && q.moveToNext()) if (q.getString(0) != null) m.put(q.getString(0), q.getLong(1));
+                        } catch (RuntimeException x) { c.engine.note("plays " + x); }
+                        finally { if (q != null) q.close(); }
+                    }
+                    plays = m;
+                }
+                apps(out);
+            }
+
+            public long plays(String p) { Long d = plays.get(p); return d == null ? 0 : d; }
+        };
     }
 
-    private List<Json.Obj> apps;
-    private long appsAt;
-
-    private synchronized Json.Arr apps(int from, int n) {
-        if (apps == null || from == 0 && System.currentTimeMillis() - appsAt > 20000) {
-            ArrayList<Json.Obj> l = new ArrayList<Json.Obj>();
-            PackageManager pm = c.getPackageManager();
-            java.util.HashSet<String> seen = new java.util.HashSet<String>();
-            for (ResolveInfo i : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
-                ApplicationInfo a = i.activityInfo.applicationInfo;
-                if ((a.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && (a.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0 || !seen.add(a.packageName)) continue;
-                long s = new File(a.sourceDir).length();
-                if (a.splitSourceDirs != null) for (String x : a.splitSourceDirs) s += new File(x).length();
-                l.add(Json.obj().set("key", "a:" + a.packageName).set("name", String.valueOf(a.loadLabel(pm))).set("size", s).set("dur", 0L));
-            }
-            final java.text.Collator k = java.text.Collator.getInstance();
-            Collections.sort(l, new Comparator<Json.Obj>() { public int compare(Json.Obj a, Json.Obj b) { return k.compare(a.str("name"), b.str("name")); } });
-            apps = l;
-            appsAt = System.currentTimeMillis();
+    private void apps(Finder.Out out) {
+        PackageManager pm = c.getPackageManager();
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        for (ResolveInfo i : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            ApplicationInfo a = i.activityInfo.applicationInfo;
+            if ((a.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && (a.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0 || !seen.add(a.packageName)) continue;
+            long s = new File(a.sourceDir).length(), t = 0;
+            if (a.splitSourceDirs != null) for (String x : a.splitSourceDirs) s += new File(x).length();
+            try { t = pm.getPackageInfo(a.packageName, 0).lastUpdateTime; } catch (PackageManager.NameNotFoundException ignored) { }
+            out.thing("a:" + a.packageName, String.valueOf(a.loadLabel(pm)), s, t, "app");
         }
-        Json.Arr r = new Json.Arr();
-        for (int i = from; i < Math.min(apps.size(), from + n); i++) r.add(apps.get(i));
-        return r;
     }
 
     public Source.Node node(String key) {

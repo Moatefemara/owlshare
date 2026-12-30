@@ -58,7 +58,7 @@ func (s *Source) scan(tick func(*Manifest) bool) error {
 		used[strings.ToLower(nm)] = true
 		if fi.IsDir() {
 			q = append(q, open{m.add(0, nm, isDir, fi.ModTime().UnixMilli()), it.Path})
-		} else if fi.Mode().IsRegular() {
+		} else if ordinary(fi.Mode()) {
 			m.add(0, nm, fi.Size(), fi.ModTime().UnixMilli())
 		} else {
 			s.skipped = append(s.skipped, nm)
@@ -79,7 +79,7 @@ func (s *Source) scan(tick func(*Manifest) bool) error {
 		for _, x := range l {
 			p := filepath.Join(d.path, x.Name())
 			fi, err := x.Info()
-			if err == nil && fi.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0 {
+			if err == nil && (fi.Mode()&os.ModeSymlink != 0 || fi.Mode()&os.ModeIrregular != 0 && !fi.IsDir()) {
 				// A link to a file is sent as the file. One to a folder could lead back to where it stands.
 				fi, err = os.Stat(p)
 				if err == nil && fi.IsDir() {
@@ -91,7 +91,7 @@ func (s *Source) scan(tick func(*Manifest) bool) error {
 				s.skipped = append(s.skipped, m.path(d.at, "/")+"/"+x.Name())
 			case fi.IsDir():
 				q = append(q, open{m.add(d.at+1, x.Name(), isDir, fi.ModTime().UnixMilli()), p})
-			case fi.Mode().IsRegular():
+			case ordinary(fi.Mode()):
 				m.add(d.at+1, x.Name(), fi.Size(), fi.ModTime().UnixMilli())
 			default:
 				s.skipped = append(s.skipped, m.path(d.at, "/")+"/"+x.Name())
@@ -103,6 +103,11 @@ func (s *Source) scan(tick func(*Manifest) bool) error {
 	}
 	m.plan()
 	return nil
+}
+
+// ordinary says whether this is a file with contents. Windows calls the files that a cloud folder keeps irregular, and they open like any other.
+func ordinary(m os.FileMode) bool {
+	return m&(os.ModeType&^os.ModeIrregular) == 0
 }
 
 func (s *Source) file(i int) string {

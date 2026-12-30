@@ -11,7 +11,7 @@ const owl = window.owl = {
   state(s) { S = typeof s === 'string' ? JSON.parse(s) : s; listeners.forEach(f => f(S)) },
   back(id, r) { const f = waiting.get(id); waiting.delete(id); if (f) f(typeof r === 'string' ? JSON.parse(r) : r) },
   /** The phone's back button. Says whether there was something to close. */
-  up() { if (sheets.length) { close_(); return true } if (tab !== 'home') { go('home'); return true } return false },
+  up() { if (stepBack && sheets.length && sheets[sheets.length - 1].n === 'pick' && stepBack()) return true; if (sheets.length) { close_(); return true } if (tab !== 'home') { go('home'); return true } return false },
   toast(t) { say(t) },
   told(w) { say(WHY[w] || w) },
   offer() { go('home') },
@@ -35,7 +35,7 @@ if (!window.Owl) {
   es.onmessage = e => owl.state(e.data)
   es.onerror = () => { if (S && es.readyState === 2) say('البرنامج اتقفل. افتحه تاني.') }
 }
-const thumb = key => (window.Owl ? 'https://owl.local/thumb?k=' : '/thumb?t=' + KEY + '&k=') + encodeURIComponent(key)
+const thumb = key => (window.Owl ? 'https://owl.local/thumb?k=' : (S && S.pics || '') + '/thumb?t=' + KEY + '&k=') + encodeURIComponent(key)
 
 // ---- words
 
@@ -60,7 +60,7 @@ const WHY = {
 const nm = m => { const n = String(m).replace(/[\u202a-\u202e\u2066-\u2069]/g, ''); return /[\u0590-\u08ff]/.test(n) ? n.replace(/[0-9A-Za-z_()\-]+\.[A-Za-z0-9]+$/, '\u2066$&\u2069') : n }
 const sizeOf = b => { b = +b || 0; const u = ['بايت', 'كيلو', 'ميجا', 'جيجا', 'تيرا']; let i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++ } return `${b >= 100 || i === 0 ? Math.round(b) : b >= 10 ? b.toFixed(1) : b.toFixed(2)} ${u[i]}` }
 const rateOf = b => sizeOf(b) + '/ث'
-const many = (n, one, two, few, lots) => n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n} ${few}` : `${n.toLocaleString('en')} ${lots}`
+const many = (n, one, two, few, lots) => n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n.toLocaleString('en')} ${few}` : `${n.toLocaleString('en')} ${lots}`
 const filesOf = n => n === 0 ? 'من غير ملفات' : many(n, 'ملف واحد', 'ملفين', 'ملفات', 'ملف')
 const thingsOf = n => many(n, 'حاجة واحدة', 'حاجتين', 'حاجات', 'حاجة')
 const timeOf = s => { s = Math.max(1, Math.round(s)); if (s < 60) return many(s, 'ثانية', 'ثانيتين', 'ثواني', 'ثانية'); const m = Math.round(s / 60); if (m < 60) return many(m, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'); const h = Math.floor(m / 60); return many(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة') + (m % 60 ? ` و${many(m % 60, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة')}` : '') }
@@ -70,6 +70,7 @@ const ROAD = { wifi: 'واي فاي', direct: 'وصلة مباشرة', usb: 'ك�
 // ---- pictures
 
 const P = {
+  find: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20', more: 'M7 10l5 5 5-5', cad: 'M12 3.500v4M12 7.500L6 20M12 7.500L18 20M8.500 15h7M12 3.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', disk: 'M4 13h16v6H4zM4 13l3-8h10l3 8M16.500 16h.01',
   phone: 'M8 3h8a1.6 1.6 0 0 1 1.6 1.6v14.8A1.6 1.6 0 0 1 16 21H8a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 8 3zM11 18h2', laptop: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5V15H4V6.5A1.5 1.5 0 0 1 5.5 5zM2.5 18.5h19', web: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5', move: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', cog: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM8 14.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z',
   x: 'M6 6l12 12M18 6L6 18', back: 'M9 5l7 7-7 7', next: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', ok: 'M5 12.5l4.5 4.5L19 7.5', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2', cam: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z',
@@ -111,16 +112,16 @@ const typing = () => window.innerWidth >= 880
 const Sw = ({ on, set, label }) => html`<button class=${'sw' + (on ? ' on' : '')} role="switch" aria-checked=${!!on} aria-label=${label} onClick=${() => set(!on)}></button>`
 const Th = ({ x }) => {
   const [bad, setBad] = useState(false)
-  const pic = !bad && x.key && (x.kind === 'pic' || x.kind === 'vid' || x.kind === 'app' && S.can.apps)
-  return html`<span class="th">${pic ? html`<img src=${thumb(x.key)} onError=${() => setBad(true)} alt=""/>` : html`<${I} n=${x.kind}/>`}</span>`
+  const pic = !bad && x.key && (x.kind === 'pic' || x.kind === 'vid' || x.kind === 'app' && S.can.apps || S.can.native && (x.kind === 'cad' || x.kind === 'doc'))
+  return html`<span class="th">${pic ? html`<img loading="lazy" src=${thumb(x.key)} onError=${() => setBad(true)} alt=""/>` : html`<${I} n=${x.kind}/>`}</span>`
 }
-const Sheet = ({ title, full, children, foot, onClose }) => {
+const Sheet = ({ title, full, big, children, foot, onClose }) => {
   const el = useRef(), bye = onClose || close_
   // Pulled down by its top, it goes away.
   const pull = e => { if (e.target.closest('button') || typing()) return; track(e, { lock: (x, y) => y > Math.abs(x), start: () => { el.current.style.transition = 'none' }, move: (x, y) => { el.current.style.transform = `translateY(${Math.max(0, y)}px)` },
     end: (x, y, v, off) => { const c = el.current; if (!c) return; c.style.transition = ''; if (!off && (y > 130 || v[1] > .7 && y > 30)) { feel(0); c.style.transform = 'translateY(100%)'; setTimeout(bye, lively() ? 170 : 0) } else c.style.transform = '' } }) }
   return html`<div class="veil" onClick=${e => e.target === e.currentTarget && bye()}>
-  <section ref=${el} class=${'sheet' + (full ? ' full' : '')} role="dialog" aria-label=${title}><header onPointerDown=${pull}><h2>${title}</h2><button class="icon" aria-label="اقفل" onClick=${bye}><${I} n="x"/></button></header>${children}${foot && html`<div class="foot">${foot}</div>`}</section></div>`
+  <section ref=${el} class=${'sheet' + (full ? ' full' : '') + (big ? ' picks' : '')} role="dialog" aria-label=${title}><header onPointerDown=${pull}><h2>${title}</h2><button class="icon" aria-label="اقفل" onClick=${bye}><${I} n="x"/></button></header>${children}${foot && html`<div class="foot">${foot}</div>`}</section></div>`
 }
 /** A card that can be pushed aside. It has to go a good part of the way, so that scrolling never does it. */
 const Swipe = ({ n, t, act, peek, children }) => {
@@ -237,7 +238,7 @@ function Tray({ s, multi, setMulti }) {
         : html`<div class="pair"><button class="b s" onClick=${() => open_('meet', { v: s.me.type === 'phone' ? 'scan' : 'mine' })}><${I} n="qr"/>${s.me.type === 'phone' ? 'امسح كود المستلم' : 'وصّل بكود'}</button><button class="b s" onClick=${() => open_('web', { go: 1 })}><${I} n="web"/>من المتصفح</button></div>`}`
 }
 
-const choose = () => S.can.native ? open_('choose') : open_('pick')
+const choose = () => open_('pick')
 
 // ---- transfers
 
@@ -313,63 +314,128 @@ function Offer({ j, s }) {
 
 // ---- choosing
 
-const KINDS = [['pic', 'صور'], ['vid', 'فيديو'], ['files', 'ملفات وفولدرات'], ['snd', 'صوت'], ['app', 'تطبيقات'], ['txt', 'كلام']]
+const KINDS = [['', 'الكل', 'file'], ['pic', 'صور', 'pic'], ['vid', 'فيديو', 'vid'], ['doc', 'مستندات', 'doc'], ['cad', 'رسومات', 'cad'], ['dir', 'فولدرات', 'dir'], ['snd', 'صوت', 'snd'], ['app', 'تطبيقات', 'app'], ['zip', 'مضغوطة', 'zip'], ['txt', 'كلام', 'txt']]
+const M = 1e6, DAY = 864e5
+const SORTS = [['new', 'الأحدث'], ['size', 'الأكبر'], ['name', 'الاسم']]
+const SIZES = [['أي حجم'], ['أقل من 1 ميجا', 0, M], ['من 1 لـ 10 ميجا', M, 10 * M], ['من 10 لـ 100 ميجا', 10 * M, 100 * M], ['من 100 ميجا لـ 1 جيجا', 100 * M, 1000 * M], ['أكبر من 1 جيجا', 1000 * M, 0]]
+const WHENS = [['أي وقت'], ['النهارده', 0], ['امبارح', 1, 0], ['آخر أسبوع', 6], ['آخر شهر', 30], ['آخر سنة', 365], ['أقدم من سنة', null, 365]]
+const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d }
+const span = w => { const d = dayStart(), x = WHENS[w]; return { since: x[1] == null ? 0 : d - x[1] * DAY, till: x[2] == null ? 0 : d - x[2] * DAY } }
+const dayOf = t => { const d = dayStart(); if (t >= d) return 'النهارده'; if (t >= d - DAY) return 'امبارح'; if (t >= d - 6 * DAY) return 'آخر أسبوع'; if (t >= d - 30 * DAY) return 'آخر شهر'; return new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }) }
+
+// Names as the engine compares them, so that what matched can be shown.
+const fold = c => c.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e8\u06ea-\u06ed\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/[ةہھ]/g, 'ه').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/ٱ/g, 'ا').replace(/[٠-٩]/g, x => x.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, x => x.charCodeAt(0) - 0x6f0)
+const wordsOf = q => fold(q).split(/[\s_-]+/).filter(Boolean)
+function Lit({ t, w }) {
+  t = nm(t)
+  if (!w.length) return t
+  const c = Array.from(t), f = [], at = []
+  c.forEach((x, i) => { for (const y of fold(x)) { f.push(y); at.push(i) } })
+  const s = f.join(''), on = new Set()
+  for (const x of w) for (let i = s.indexOf(x); i >= 0; i = s.indexOf(x, i + 1)) for (let j = 0; j < x.length; j++) on.add(at[i + j])
+  const r = []
+  c.forEach((x, i) => { const o = on.has(i), l = r[r.length - 1]; if (l && l[0] === o) l[1] += x; else r.push([o, x]) })
+  return r.map(([o, x]) => o ? html`<mark>${x}</mark>` : x)
+}
+const shortOf = t => t >= dayStart() ? whenOf(t) : new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })
+const playOf = d => `${Math.floor(d / 60000)}:${String(Math.floor(d / 1000) % 60).padStart(2, '0')}`
+const lastOf = p => p.split(/[\\/]/).filter(Boolean).pop() || p
 
 function Pick({ s, p }) {
-  const [k, setK] = useState(p.k || 'pic')
-  const have = new Set(s.basket.items.map(x => x.key))
-  const flip = x => have.has(x.key) ? ask('drop-key', { key: x.key }) : ask('add', { keys: [x.key] })
-  const n = s.basket.n
-  return html`<${Sheet} title="اختار اللي هتبعته" full foot=${html`<button class="b p w" onClick=${close_}>${n ? `تمام، ${thingsOf(n)}` : 'رجوع'}${n > 0 && html`<span style="font-weight:400"><bdi>${sizeOf(s.basket.bytes)}</bdi></span>`}</button>`}>
-    <div class="tabs">${KINDS.filter(x => x[0] !== 'app' || s.can.apps).map(([a, l]) => html`<button class=${k === a ? 'on' : ''} onClick=${() => setK(a)}>${l}</button>`)}</div>
-    <div class="body" style="flex:1;padding-top:0">${k === 'txt' ? html`<${TextTo} s=${s} p=${p}/>` : k !== 'app' && s.perm.files !== 'yes' ? html`<${NeedFiles} s=${s} k=${k}/>` : k === 'files' ? html`<${Browse} s=${s} have=${have} flip=${flip}/>` : html`<${Gallery} key=${k} k=${k} have=${have} flip=${flip}/>`}</div></${Sheet}>`
+  const [k, setK] = useState(p.k || ''), [q, setQ] = useState(''), [by, setBy] = useState('new'), [size, setSize] = useState(0), [when, setWhen] = useState(0), [menu, setMenu] = useState(''), [at, setAt] = useState(null)
+  const box = useRef(), tabs = useRef(), over = useRef(new Map())
+  const n = s.basket.n, have = new Set(s.basket.items.map(x => x.key))
+  if (!n) over.current.clear()
+  // The picture of what was chosen holds the first few hundred. Beyond that, the list itself says what is in.
+  const on = x => n <= s.basket.items.length ? have.has(x.key) : over.current.has(x.key) ? over.current.get(x.key) : !!x.on
+  const flip = x => { const o = on(x); over.current.set(x.key, !o); feel(0); return o ? ask('drop-key', { key: x.key }) : ask('add', { keys: [x.key] }) }
+  const free = k === 'app' || k === 'txt', shutOut = !free && s.perm.files !== 'yes'
+  // Back leaves what was opened or typed here before it leaves the screen.
+  stepBack = () => { if (menu) setMenu(''); else if (q) setQ(''); else if (k === 'dir' && at) setAt(up(at, s.roots)); else return false; return true }
+  useEffect(() => { if (box.current && typing()) box.current.focus(); return () => { stepBack = null } }, [])
+  useEffect(() => { const e = tabs.current && tabs.current.querySelector('.on'); if (e && !typing()) e.scrollIntoView({ inline: 'center', block: 'nearest', behavior: lively() ? 'smooth' : 'auto' }) }, [k])
+  const kinds = KINDS.map(x => x[0] === 'app' && !s.can.apps ? ['app', 'برامج', 'app'] : x)
+  const to = p.to && s.peers.find(x => x.id === p.to)
+  const opts = { sort: [SORTS, by, setBy], size: [SIZES, size, setSize], when: [WHENS, when, setWhen] }
+  const drop = (id, label, lit) => html`<button class=${(menu === id ? 'open' : '') + (lit ? ' on' : '')} aria-expanded=${menu === id} onClick=${() => setMenu(menu === id ? '' : id)}>${label}<${I} n="more"/></button>`
+  const list = o => html`<${Found} key=${JSON.stringify([k, by, size, when, at, o])} k=${k} q=${q} by=${by} size=${size} when=${when} on=${on} flip=${flip} forget=${() => over.current.clear()} open=${d => { setQ(''); setK('dir'); setAt(d) }}
+    wide=${() => { setAt(null); setK('') }} loose=${() => { setSize(0); setWhen(0) }} ...${o}/>`
+  const native = async w => { setMenu(''); const r = await ask('native-pick', { k: w }); if (r.ok && r.v > 0) to ? sendTo([to.id]) : close_() }
+  return html`<${Sheet} title="اختار اللي هتبعته" full big foot=${html`<button class="b p w" onClick=${() => to && n ? sendTo([to.id]) : close_()}>${!n ? 'رجوع' : to ? html`<${I} n="send"/>ابعت لـ <bdi>${nm(to.name)}</bdi>، ${thingsOf(n)}` : `تمام، ${thingsOf(n)}`}${n > 0 && html`<span style="font-weight:400"><bdi>${sizeOf(s.basket.bytes)}</bdi></span>`}</button>`}>
+    ${k !== 'txt' && html`<div class="find"><${I} n="find"/><input ref=${box} value=${q} onInput=${e => setQ(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') e.target.blur() }} enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="دوّر بالاسم" placeholder=${k === 'dir' && at ? `دوّر في ${lastOf(at)}` : 'دوّر باسم الملف أو الفولدر'}/>${q && html`<button aria-label="امسح البحث" onClick=${() => { setQ(''); box.current.focus() }}><${I} n="x"/></button>`}</div>`}
+    <div class="tabs kinds" ref=${tabs}>${kinds.map(([a, l]) => html`<button class=${k === a ? 'on' : ''} aria-pressed=${k === a} onClick=${() => { setK(a); setMenu('') }}>${l}</button>`)}</div>
+    ${k !== 'txt' && !shutOut && html`<div class="sift">${drop('sort', SORTS.find(x => x[0] === by)[1], by !== 'new')}${drop('size', SIZES[size][0], size > 0)}${drop('when', WHENS[when][0], when > 0)}${s.can.native && html`<button class=${'far' + (menu === 'win' ? ' open' : '')} aria-expanded=${menu === 'win'} onClick=${() => setMenu(menu === 'win' ? '' : 'win')}>من ويندوز<${I} n="more"/></button>`}</div>
+      ${menu === 'win' ? html`<div class="opts"><button onClick=${() => native('files')}>ملفات من نافذة ويندوز</button><button onClick=${() => native('dirs')}>فولدرات من نافذة ويندوز</button></div>`
+        : menu && html`<div class="opts" role="listbox">${opts[menu][0].map((x, i) => { const v = menu === 'sort' ? x[0] : i, o = opts[menu][1] === v; return html`<button role="option" aria-selected=${o} class=${o ? 'on' : ''} onClick=${() => { opts[menu][2](v); setMenu('') }}>${menu === 'sort' ? x[1] : x[0]}</button>` })}</div>`}`}
+    <div class="body" style="flex:1;padding-top:0">${k === 'txt' ? html`<${TextTo} s=${s} p=${p}/>` : shutOut ? html`${q.trim() && list({ k: 'app' })}<${NeedFiles} k=${k}/>`
+      : k === 'dir' && !q.trim() ? html`<${Browse} s=${s} on=${on} flip=${flip} at=${at} setAt=${setAt} by=${by} size=${size} when=${when}/>` : k === 'dir' && at ? list({ k: '', inside: at }) : list({})}</div></${Sheet}>`
 }
+let stepBack = null
+const up = (at, roots) => { const r = rootOf(at, roots); if (!r || at === r.p) return null; const i = Math.max(at.lastIndexOf('/'), at.lastIndexOf('\\')); return at.slice(0, i).length < r.p.length ? r.p : at.slice(0, i) }
+const rootOf = (at, roots) => { let b = null; for (const r of roots) { const t = /[\\/]$/.test(r.p) ? r.p : r.p + (r.p.includes('\\') ? '\\' : '/'); if ((at === r.p || at.startsWith(t)) && (!b || r.p.length > b.p.length)) b = r } return b }
 
-const NeedFiles = ({ k }) => html`<div class="none" style="color:var(--silver);max-width:360px"><${I} n="dir"/><h3 style="margin-bottom:6px;font-weight:600">اسمح بالوصول للملفات مرة واحدة</h3><p class="sub">عشان تختار أي ملف أو فولدر على الموبايل وتبعته زي ما هو.</p>
-  <div style="display:grid;gap:10px;margin-top:20px"><button class="b p" onClick=${() => ask('perm', { k: 'files' })}>اسمح</button><button class="b" onClick=${() => ask('system-pick', { k })}>اختار من غير إذن</button>${k === 'files' && html`<button class="b" onClick=${() => ask('system-pick', { k: 'tree' })}>اختار فولدر</button>`}</div></div>`
+const NeedFiles = ({ k }) => html`<div class="none" style="color:var(--silver);max-width:360px"><${I} n="find"/><h3 style="margin-bottom:6px;font-weight:600">اسمح بالوصول للملفات مرة واحدة</h3><p class="sub">عشان أدوّرلك في كل الملفات والفولدرات اللي على الموبايل، وتبعتها زي ما هي. من غيره تقدر تختار من شاشة أندرويد.</p>
+  <div style="display:grid;gap:10px;margin-top:20px"><button class="b p" onClick=${() => ask('perm', { k: 'files' })}>اسمح</button><button class="b" onClick=${() => ask('system-pick', { k: k || 'files' })}>اختار من غير إذن</button>${(k === 'dir' || k === '') && html`<button class="b" onClick=${() => ask('system-pick', { k: 'tree' })}>اختار فولدر</button>`}</div></div>`
 
-function Gallery({ k, have, flip }) {
-  const [l, setL] = useState(null), [end, setEnd] = useState(false), busy = useRef(false), foot = useRef(), at = useRef(0)
-  const more = async () => {
-    if (busy.current || end) return
-    busy.current = true
-    const r = await ask('gallery', { k, from: at.current, n: 90 }, true)
-    busy.current = false
-    const v = r.ok && r.v ? r.v : []
-    at.current += v.length
-    if (v.length < 90) setEnd(true)
-    setL(o => [...(o || []), ...v])
+/** What the search and the filters leave, best first. It fills in while the storage is still being looked through. */
+function Found({ k, q, by, size, when, inside, on, flip, forget, open, wide, loose }) {
+  const [r, setR] = useState(null), foot = useRef(), st = useRef({ n: 0, seq: 0, fresh: true })
+  // What shows is always one whole answer: its words, its count and its marks belong together.
+  const said = r ? r.q : q, w = useMemo(() => wordsOf(said), [said])
+  const what = t => ({ q: t, k, in: inside || '', sort: by, min: SIZES[size][1] || 0, max: SIZES[size][2] || 0, ...span(when) })
+  const load = async (n, more) => {
+    const c = st.current, seq = more ? c.seq : ++c.seq, from = more ? c.n : 0
+    if (more && c.busy) return
+    c.busy = true
+    const a = await ask('find', { ...what(q), from, n, fresh: c.fresh }, true)
+    if (c.gone || seq !== c.seq) return
+    c.busy = c.fresh = false
+    if (!a.ok) return
+    const v = a.v, got = v.items
+    setR(o => {
+      // Another look may have moved things while the next page was on its way.
+      const seen = new Set(), l = (more && o ? o.items.concat(got) : got).filter(x => !seen.has(x.key) && seen.add(x.key))
+      c.n = l.length
+      return { ...v, items: l, q }
+    })
   }
-  useEffect(() => { more() }, [])
-  useEffect(() => { if (!foot.current) return; const o = new IntersectionObserver(e => e[0].isIntersecting && more(), { rootMargin: '600px' }); o.observe(foot.current); return () => o.disconnect() })
-  if (!l) return html`<${Busy} t="بجيبهم..."/>`
-  if (!l.length) return html`<div class="none"><${I} n=${k}/><p>مفيش حاجة هنا.</p></div>`
-  const all = l.length > 1 && l.every(x => have.has(x.key))
-  return html`<div class="lab" style="padding-top:0"><span>${end ? thingsOf(l.length) : 'الأحدث الأول'}</span>${k !== 'app' && html`<button class="b q s" onClick=${async () => { if (all) for (const x of l) await ask('drop-key', { key: x.key }, true); else ask('add', { keys: l.map(x => x.key) }) }}>${all ? 'الغي الكل' : 'اختار اللي ظاهر'}</button>`}</div>
-    ${k === 'pic' || k === 'vid' ? html`<div class="grid">${l.map(x => html`<button key=${x.key} class=${'cell' + (have.has(x.key) ? ' on' : '')} onClick=${() => flip(x)} aria-label=${x.name}><${I} n=${k}/><span class="nm"><bdi>${nm(x.name)}</bdi></span><img loading="lazy" src=${thumb(x.key)} alt="" onLoad=${e => { e.target.style.opacity = 1 }}/>${x.dur > 0 && html`<span class="d"><bdi>${Math.floor(x.dur / 60000)}:${String(Math.floor(x.dur / 1000) % 60).padStart(2, '0')}</bdi></span>`}<span class="mark"><${I} n="ok"/></span></button>`)}</div>`
-      : html`<div class="card list">${l.map(x => html`<button key=${x.key} class=${'row' + (have.has(x.key) ? ' on' : '')} onClick=${() => flip(x)}><${Th} x=${{ ...x, kind: k }}/><div class="t"><b><bdi>${nm(x.name)}</bdi></b><small><bdi>${sizeOf(x.size)}</bdi></small></div><span class="mark"><${I} n="ok"/></span></button>`)}</div>`}
-    <div ref=${foot} style="height:1px"></div>`
+  useEffect(() => { const t = setTimeout(() => load(90), r ? 110 : 0); return () => clearTimeout(t) }, [q])
+  useEffect(() => { const c = st.current, f = () => { if (!document.hidden) { c.fresh = true; load(Math.max(90, c.n)) } }; document.addEventListener('visibilitychange', f); return () => { c.gone = true; document.removeEventListener('visibilitychange', f) } }, [])
+  useEffect(() => { if (!r || !r.busy) return; const t = setTimeout(() => load(Math.max(90, st.current.n)), r.known ? 900 : 600); return () => clearTimeout(t) }, [r])
+  useEffect(() => { if (!foot.current) return; const o = new IntersectionObserver(e => e[0].isIntersecting && r && r.items.length < r.total && load(90, true), { rootMargin: '600px' }); o.observe(foot.current); return () => o.disconnect() })
+  if (!r) return html`<${Busy} t="بجيبهم..."/>`
+  const l = r.items, sifted = size > 0 || when > 0, looking = !r.known && html`<div class="busy" role="status"><span class="spin"></span>لسه بدوّر، شفت <bdi>${r.seen.toLocaleString('en')}</bdi> لحد دلوقتي</div>`
+  if (!l.length) return looking || html`<div class="none"><${I} n="find"/><p>${w.length ? html`مفيش حاجة اسمها فيه «<bdi>${said.trim()}</bdi>»${k || inside || sifted ? ' هنا' : ''}.` : 'مفيش حاجة هنا.'}</p><div class="pair" style="margin-top:16px">${sifted && html`<button class="b s" onClick=${loose}>شيل فلتر الحجم والوقت</button>`}${(k || inside) && k !== 'app' && w.length > 0 && html`<button class="b s" onClick=${wide}>${inside ? 'دوّر في كل الأماكن' : 'دوّر في كل الأنواع'}</button>`}</div></div>`
+  const all = l.length > 1 && l.every(on), many = l.length > 1 && (k || w.length > 0 || sifted || inside)
+  const every = async () => { await ask(all ? 'drop-all' : 'add-all', what(said)); forget(); load(Math.max(90, st.current.n)) }
+  let day = ''
+  const head = x => { if (by !== 'new' || w.length) return null; const d = dayOf(x.time); if (d === day) return null; day = d; return html`<div class="lab day" key=${'d' + d}>${d}</div>` }
+  const grid = k === 'pic' || k === 'vid'
+  const cell = x => html`<button key=${x.key} class=${'cell' + (on(x) ? ' on' : '')} onClick=${() => flip(x)} aria-label=${x.name} aria-pressed=${on(x)}><${I} n=${x.kind}/><span class="nm"><bdi>${nm(x.name)}</bdi></span><img loading="lazy" src=${thumb(x.key)} alt="" onLoad=${e => { e.target.style.opacity = 1 }} onError=${e => { e.target.style.display = 'none' }}/>${x.dur > 0 && html`<span class="d"><bdi>${playOf(x.dur)}</bdi></span>`}<span class="mark"><${I} n="ok"/></span></button>`
+  const row = x => { const d = x.kind === 'dir', o = on(x); return html`<div key=${x.key} class=${'row' + (o ? ' on' : '')}><button class="g13 hit" onClick=${() => d ? open(x.key.slice(2)) : flip(x)}><${Th} x=${x}/><div class="t"><b><bdi><${Lit} t=${x.name} w=${w}/></bdi></b><small>${d ? 'فولدر' : html`<bdi>${sizeOf(x.size)}</bdi>`}${x.dur > 0 && html`، <bdi>${playOf(x.dur)}</bdi>`}، <bdi>${shortOf(x.time)}</bdi>${x.at && html`، في <bdi>${lastOf(x.at) === '0' ? 'التخزين الداخلي' : lastOf(x.at)}</bdi>`}</small></div></button><button class=${'mark' + (o ? ' on' : '')} style="width:30px;height:30px" aria-label=${'اختار ' + x.name} aria-pressed=${o} onClick=${() => flip(x)}><${I} n="ok"/></button></div>` }
+  // Under one heading a day, or a single run where the order is another one.
+  const runs = []
+  for (const x of l) { const h = head(x); if (h || !runs.length) runs.push([h, []]); runs[runs.length - 1][1].push(x) }
+  return html`${(many || w.length > 0) && html`<div class="lab" style="padding-top:0"><span role="status">لقيت ${thingsOf(r.total)}</span>${many && html`<button class="b q s" onClick=${every}>${all ? 'الغي الكل' : 'اختار الكل'}</button>`}</div>`}
+    ${runs.map(([h, x]) => html`${h}${grid ? html`<div class="grid">${x.map(cell)}</div>` : html`<div class="card list">${x.map(row)}</div>`}`)}
+    <div ref=${foot} style="height:1px"></div>${looking}`
 }
 
-function Browse({ s, have, flip }) {
-  const [at, setAt] = useState(null), [l, setL] = useState(null), [n, setN] = useState(200)
-  const root = s.roots.find(r => at && (at === r.p || at.startsWith(r.p + '/')))
+function Browse({ s, on, flip, at, setAt, by, size, when }) {
+  const [l, setL] = useState(null), [n, setN] = useState(200)
+  const root = at && rootOf(at, s.roots)
   useEffect(() => { if (!at) return setL(null); let on = true; setL(null); setN(200); ask('ls', { path: at }).then(r => { if (on) r.ok ? setL(r.v.items) : setAt(null) }); return () => { on = false } }, [at])
   if (!at) return html`<div class="card list">${s.roots.map(r => html`<button class="row" onClick=${() => setAt(r.p)}><${I} n=${r.k || 'dir'}/><div class="t"><b>${r.n}</b>${r.free > 0 && html`<small>فاضي <bdi>${sizeOf(r.free)}</bdi></small>`}</div><${I} n="next"/></button>`)}</div>`
-  const parts = at.slice(root ? root.p.length : 0).split('/').filter(Boolean)
-  return html`<div class="crumbs"><button onClick=${() => setAt(null)}>الأماكن</button>${root && html`<button onClick=${() => setAt(root.p)}>${root.n}</button>`}${parts.map((x, i) => html`<button onClick=${() => setAt(root.p + '/' + parts.slice(0, i + 1).join('/'))}><bdi>${x}</bdi></button>`)}</div>
-    ${!l ? html`<${Busy} t="بفتح الفولدر..."/>` : !l.length ? html`<div class="none"><${I} n="dir"/><p>الفولدر ده فاضي.</p></div>` : html`<div class="card list">${l.slice(0, n).map(x => {
-    const key = 'f:' + x.p, on = have.has(key)
-    return html`<div key=${x.p} class=${'row' + (on ? ' on' : '')}><button class="g13" style="display:flex;gap:13px;align-items:center;flex:1;min-width:0" onClick=${() => x.d ? setAt(x.p) : flip({ key })}><${Th} x=${{ ...x, key, kind: x.k }}/><div class="t"><b><bdi>${nm(x.n)}</bdi></b><small>${x.d ? 'فولدر' : html`<bdi>${sizeOf(x.s)}</bdi>`}</small></div></button><button class=${'mark' + (on ? ' on' : '')} style="width:30px;height:30px" aria-label=${'اختار ' + x.n} onClick=${() => flip({ key })}><${I} n="ok"/></button></div>`
-  })}</div>${l.length > n && html`<button class="b" onClick=${() => setN(n + 400)}>اعرض أكتر</button>`}`}`
+  const cut = root && root.p.includes('\\') ? '\\' : '/', base = root ? root.p.replace(/[\\/]$/, '') : '', parts = at.slice(root ? root.p.length : 0).split(cut).filter(Boolean)
+  const t = span(when), z = SIZES[size], fit = !l ? null : l.filter(x => (x.d ? !size : x.s >= (z[1] || 0) && (!z[2] || x.s < z[2])) && x.t >= t.since && (!t.till || x.t < t.till))
+  // Folders stay on top. By name they come as the engine gave them.
+  if (fit && by !== 'name') fit.sort((a, b) => b.d - a.d || (by === 'size' ? b.s - a.s : 0) || b.t - a.t)
+  return html`<div class="crumbs"><button onClick=${() => setAt(null)}>الأماكن</button>${root && html`<button onClick=${() => setAt(root.p)}>${root.n}</button>`}${parts.map((x, i) => html`<button onClick=${() => setAt(base + cut + parts.slice(0, i + 1).join(cut))}><bdi>${x}</bdi></button>`)}</div>
+    ${!l ? html`<${Busy} t="بفتح الفولدر..."/>` : !fit.length ? html`<div class="none"><${I} n="dir"/><p>${l.length ? 'مفيش حاجة هنا بالفلتر ده.' : 'الفولدر ده فاضي.'}</p></div>` : html`<div class="card list">${fit.slice(0, n).map(x => {
+    const y = { ...x, key: 'f:' + x.p, kind: x.k }, o = on(y)
+    return html`<div key=${x.p} class=${'row' + (o ? ' on' : '')}><button class="g13 hit" onClick=${() => x.d ? setAt(x.p) : flip(y)}><${Th} x=${y}/><div class="t"><b><bdi>${nm(x.n)}</bdi></b><small>${x.d ? 'فولدر' : html`<bdi>${sizeOf(x.s)}</bdi>`}، <bdi>${shortOf(x.t)}</bdi></small></div></button><button class=${'mark' + (o ? ' on' : '')} style="width:30px;height:30px" aria-label=${'اختار ' + x.n} aria-pressed=${o} onClick=${() => flip(y)}><${I} n="ok"/></button></div>`
+  })}</div>${fit.length > n && html`<button class="b" onClick=${() => setN(n + 400)}>اعرض أكتر</button>`}`}`
 }
-
-const Choose = ({ s, p }) => html`<${Sheet} title="اختار اللي هتبعته"><div class="body"><div class="card list">
-  <button class="row" onClick=${async () => { close_(); after(await ask('native-pick', { k: 'files' }), p) }}><${I} n="file"/><div class="t"><b>ملفات</b><small>أي نوع وأي حجم</small></div><${I} n="next"/></button>
-  <button class="row" onClick=${async () => { close_(); after(await ask('native-pick', { k: 'dirs' }), p) }}><${I} n="dir"/><div class="t"><b>فولدرات</b><small>بتتبعت زي ما هي من غير ضغط</small></div><${I} n="next"/></button>
-  <button class="row" onClick=${() => { close_(); open_('text', p) }}><${I} n="txt"/><div class="t"><b>كلام أو لينك</b><small>اكتبه أو الصقه</small></div><${I} n="next"/></button></div>
-  <div class="note"><${I} n="info"/><span>تقدر كمان تسحب الملفات والفولدرات وترميها على الجهاز اللي عايزه.</span></div></div></${Sheet}>`
-const after = (r, p) => { if (r.ok && r.v > 0 && p && p.to) sendTo([p.to]) }
 
 function TextTo({ s, p }) {
   const [t, setT] = useState(p && p.t || ''), box = useRef()
@@ -390,7 +456,7 @@ function Dev({ s, p }) {
   useEffect(() => { if (!d) close_() })
   if (!d) return null
   return html`<${Sheet} title=${d.name}><div class="body"><div class="card list">
-    <button class="row" onClick=${() => { close_(); s.basket.n ? sendTo([d.id]) : s.can.native ? open_('choose', { to: d.id }) : open_('pick', { to: d.id }) }}><${I} n="file"/><div class="t"><b>${s.basket.n ? `ابعت ${thingsOf(s.basket.n)}` : 'ابعت ملفات أو فولدرات'}</b></div><${I} n="next"/></button>
+    <button class="row" onClick=${() => { close_(); s.basket.n ? sendTo([d.id]) : open_('pick', { to: d.id }) }}><${I} n="file"/><div class="t"><b>${s.basket.n ? `ابعت ${thingsOf(s.basket.n)}` : 'ابعت ملفات أو فولدرات'}</b></div><${I} n="next"/></button>
     <button class="row" onClick=${() => { close_(); open_('text', { to: d.id }) }}><${I} n="txt"/><div class="t"><b>ابعت كلام أو لينك</b></div><${I} n="next"/></button>
     <div class="row"><${I} n="shield"/><div class="t"><b>جهاز موثوق</b><small>يستلم ويبعت من غير ما يسألك كل مرة</small></div><${Sw} on=${d.trusted} label="جهاز موثوق" set=${v => ask('trust', { id: d.id, on: v })}/></div></div>
     ${d.kind && html`<div class="note"><${I} n=${{ wifi: 'wifi', direct: 'bolt', usb: 'usb', wire: 'wire' }[d.kind]}/><span>أسرع طريق ليه دلوقتي: ${ROAD[d.kind]}</span></div>`}</div></${Sheet}>`
@@ -581,7 +647,7 @@ let setDrag = () => { }
 
 // ---- all together
 
-const SHEETS = { pick: Pick, choose: Choose, basket: Basket, dev: Dev, meet: Meet, take: Take, usb: Usb, give: Give, web: WebSheet, name: Name, save: Save, text: ({ s, p }) => html`<${Sheet} title="ابعت كلام أو لينك"><div class="body"><${TextTo} s=${s} p=${p}/></div></${Sheet}>` }
+const SHEETS = { pick: Pick, basket: Basket, dev: Dev, meet: Meet, take: Take, usb: Usb, give: Give, web: WebSheet, name: Name, save: Save, text: ({ s, p }) => html`<${Sheet} title="ابعت كلام أو لينك"><div class="body"><${TextTo} s=${s} p=${p}/></div></${Sheet}>` }
 
 function Root() {
   const [s, setS] = useState(S), [, tick] = useState(0), [multi, setMulti] = useState(null), [drag, setD] = useState(false), [wide, setWide] = useState(typing())

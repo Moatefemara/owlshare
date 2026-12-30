@@ -20,15 +20,10 @@ public class Screen {
             public void extra(Link l, Json.Obj m) { app[0].extra(l, m); }
         };
         Engine e = new Engine(env);
-        final File pics = new File(dir, "phone");
+        final File pics = new File(System.getenv("STORE") != null ? System.getenv("STORE") : dir + "/phone");
         final String flag = dir + "/p2p";
         App.Host h = new App.Host() {
             public Object call(String w, Json.Obj q) throws Exception {
-                if (w.equals("gallery")) {
-                    Json.Arr r = new Json.Arr(); List<File> l = new ArrayList<File>(); walk(pics, l);
-                    for (File f : l) { String k = App_kind(f.getName()); if (k.equals(q.str("k"))) r.add(Json.obj().set("key", "f:" + f.getPath()).set("name", f.getName()).set("size", f.length()).set("dur", k.equals("vid") ? 83000L : 0L)); }
-                    int from = (int) q.num("from"), n = (int) q.num("n"); Json.Arr o = new Json.Arr(); for (int i = from; i < Math.min(r.size(), from + n); i++) o.add(r.get(i)); return o;
-                }
                 if (w.equals("perm")) { if (q.str("k").equals("files")) files = "yes"; dirty = true; return true; }
                 if (w.equals("copy") || w.equals("open") || w.equals("share-out") || w.equals("tether") || w.equals("install") || w.equals("share-app")) { System.out.println("HOST " + w + " " + q); return null; }
                 if (w.equals("paste")) return "https://owlemar.example/drawing";
@@ -42,6 +37,12 @@ public class Screen {
                 s.set("perm", Json.obj().set("files", files).set("near", "yes"));
                 s.set("roots", Json.arr().put(Json.obj().set("n", "التخزين الداخلي").set("p", pics.getPath()).set("k", "phone").set("free", 84000000000L)).put(Json.obj().set("n", "كارت الذاكرة").set("p", dir + "/sd").set("k", "file").set("free", 21000000000L)));
             }
+            public Finder.Places places() { return new Finder.Places() {
+                public List<File> drives() { return files.equals("yes") ? Arrays.asList(pics, new File(dir, "sd")) : Collections.<File>emptyList(); }
+                public void quick(File d, Finder.Out o) { }
+                public void more(Finder.Out o) { o.thing("a:com.owlemar.owlvid", "OWLVID", 48000000L, 1790000000000L, "app"); }
+                public long plays(String p) { return 83000L; }
+            }; }
             public Source.Node node(String k) { return null; }
             // A pretend direct link: a second road that the test brings up when these files appear.
             public Json.Obj raise(boolean auto) throws Exception { new File(flag).createNewFile(); String c = App.newCode(); for (int i = 0; i < 60 && !up(); i++) Thread.sleep(100); return up() ? Json.obj().set("ssid", App.ssid(c)).set("pass", App.pass(c)).set("ip", "10.9.2.2").set("code", c) : null; }
@@ -81,6 +82,4 @@ public class Screen {
             for (OutputStream o : ears) try { o.write(b); o.flush(); } catch (IOException x) { ears.remove(o); }
         }
     }
-    static void walk(File d, List<File> l) { File[] k = d.listFiles(); if (k == null) return; Arrays.sort(k); for (File f : k) if (f.isDirectory()) walk(f, l); else l.add(f); }
-    static String App_kind(String n) { return n.matches(".*\\.(jpg|png)") ? "pic" : n.endsWith(".mp4") ? "vid" : n.endsWith(".mp3") ? "snd" : n.endsWith(".apk") ? "app" : "doc"; }
 }
