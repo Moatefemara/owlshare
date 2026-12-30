@@ -1,0 +1,42 @@
+android 29
+old to phone 35.8 from phone 37.6 MB/s
+ok   motion is on
+new to phone 36.2 from phone 29.4 MB/s
+ok   motion is on
+new to phone 40.8 from phone 47.0 MB/s
+old to phone 44.3 from phone 56.1 MB/s
+old to phone 45.2 from phone 49.6 MB/s
+ok   motion is on
+new to phone 48.9 from phone 46.3 MB/s
+ok   motion is on
+new to phone 41.7 from phone 49.1 MB/s
+old to phone 50.3 from phone 56.0 MB/s
+SPEED android 29, to phone: before 43.9 (middle 44.7), after 41.9 (middle 41.2) MB/s, -5%
+SPEED android 29, from phone: before 49.8 (middle 52.8), after 42.9 (middle 46.6) MB/s, -14%
+page at 0 63 x2.625
+ok   put back, nothing sent
+ok   thrown away from the device, nothing sent
+ok   thrown to the device
+ok   it arrived
+ok   set down on the device
+ok   the picture moves, or rests to leave the phone to the transfer
+ok   a small push does nothing
+ok   scrolling does nothing
+ok   stopped, and taken back
+ok   it stays taken back
+ok   stopped for good after a few seconds
+ok   off the list
+ok   back on the list
+ok   gone, and the files are where they were
+ok   swings back
+ok   a long press opens it
+ok   a short pull keeps the sheet
+ok   pulled down, it closes
+ok   stands still when asked to
+ok   and throwing still works
+Total frames rendered: 712 | Janky frames: 712 (100.00%) | 50th percentile: 133ms | 90th percentile: 200ms | 95th percentile: 250ms | 99th percentile: 550ms
+pictures a second 55
+ok   stands still when the phone asks for less motion
+ok   moves again as soon as the phone allows it
+ok   no crash
+ALL GOOD
