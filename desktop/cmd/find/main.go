@@ -13,6 +13,7 @@ import (
 type disk string
 
 func (d disk) Drives() []string              { return []string{string(d)} }
+func (d disk) Quiet(bool)                    {}
 func (d disk) First() []string               { return []string{string(d) + "/Download", string(d) + "/Documents"} }
 func (d disk) Skip(string, os.FileInfo) bool { return false }
 

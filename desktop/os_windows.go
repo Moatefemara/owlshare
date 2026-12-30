@@ -133,6 +133,16 @@ func (m *machine) Skip(p string, fi os.FileInfo) bool {
 	return fi.IsDir() && len(filepath.Dir(p)) == 3 && system[strings.ToLower(fi.Name())]
 }
 
+func (m *machine) Quiet(on bool) {
+	how := uintptr(0x20000) // THREAD_MODE_BACKGROUND_END
+	if on {
+		how = 0x10000 // THREAD_MODE_BACKGROUND_BEGIN: last in line for the disk, the memory and the processor
+	}
+	setPriority.Call(uintptr(windows.CurrentThread()), how)
+}
+
+var setPriority = windows.NewLazySystemDLL("kernel32.dll").NewProc("SetThreadPriority")
+
 func (m *machine) First() []string {
 	l := []string{}
 	for _, x := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Documents, windows.FOLDERID_Downloads, windows.FOLDERID_Pictures, windows.FOLDERID_Videos, windows.FOLDERID_Music} {

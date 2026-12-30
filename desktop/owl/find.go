@@ -20,6 +20,8 @@ type Storage interface {
 	Drives() []string
 	// First gives the folders to look through before the rest, where people keep what is theirs.
 	First() []string
+	// Quiet puts the thread that calls it behind everything else on the machine, or back.
+	Quiet(on bool)
 	// Skip says what in them is nobody's to send.
 	Skip(path string, fi os.FileInfo) bool
 }
@@ -33,6 +35,7 @@ type Finder struct {
 	mu      sync.Mutex
 	shelves []*shelf
 	version atomic.Int64
+	asked   atomic.Int64 // when somebody last searched
 
 	omu      sync.Mutex
 	sorted   []*found
@@ -183,83 +186,132 @@ func (f *Finder) walk(s *shelf) {
 
 // once goes through a drive one time, and says whether another was asked for meanwhile.
 func (f *Finder) once(s *shelf) bool {
-	first := !s.done
-	var (
-		all  []*found
-		amu  sync.Mutex
-		wg   sync.WaitGroup
-		slot = make(chan struct{}, min(8, max(4, runtime.NumCPU()/2)))
-		read func(string)
-		mine = map[string]bool{}
-	)
 	s.mu.Lock()
+	first := !s.done
 	s.again = false
 	s.mu.Unlock()
+	var (
+		mu    sync.Mutex
+		all   []*found
+		mine  = map[string]bool{}
+		early []string
+		late  = []string{s.top}
+		left  = 1
+		wg    sync.WaitGroup
+	)
 	for _, p := range f.h.First() {
-		if in, err := filepath.Rel(s.top, p); err == nil && in != "." && !strings.HasPrefix(in, "..") {
-			mine[p] = true
+		if in, err := filepath.Rel(s.top, p); err == nil && in != "." && !strings.HasPrefix(in, "..") && !mine[strings.ToLower(p)] {
+			mine[strings.ToLower(p)] = true
+			early = append(early, p)
+			left++
 		}
 	}
-	read = func(p string) {
+	// take gives the next folder: those under the first ones before all others.
+	take := func() (p string, own, ok bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		if n := len(early); n > 0 {
+			p, early = early[n-1], early[:n-1]
+			return p, true, true
+		}
+		if n := len(late); n > 0 {
+			p, late = late[n-1], late[:n-1]
+			return p, false, true
+		}
+		return "", false, false
+	}
+	work := func(k int) {
 		defer wg.Done()
-		slot <- struct{}{}
-		l, _ := os.ReadDir(p)
-		in, _ := filepath.Rel(s.top, p)
-		if in == "." {
-			in = ""
-		}
-		d := &folder{p, Fold(in)}
-		var got []*found
-		var next []string
-		for _, x := range l {
-			n := x.Name()
-			if strings.HasPrefix(n, ".") || n == "node_modules" || !x.IsDir() && !ordinary(x.Type()) {
-				continue
+		// The thread may be made a quiet one, so it stays with this work and ends with it.
+		runtime.LockOSThread()
+		quiet := false
+		for {
+			// While nobody is searching, one alone goes on, and in the background: the laptop belongs to the person.
+			hurry := time.Now().UnixMilli()-f.asked.Load() < 3000
+			if quiet == hurry {
+				quiet = !hurry
+				f.h.Quiet(quiet)
 			}
-			fi, err := x.Info()
-			if err != nil || f.h.Skip(filepath.Join(p, n), fi) {
-				continue
+			p, own, ok := "", false, false
+			if hurry || k == 0 {
+				p, own, ok = take()
 			}
-			o := &found{dir: d, name: n, low: n, kind: "dir", time: fi.ModTime().UnixMilli()}
-			if low := Fold(n); low != n {
-				o.low = low
-			}
-			if at := filepath.Join(p, n); x.IsDir() {
-				if !mine[at] {
-					next = append(next, at)
+			if !ok {
+				mu.Lock()
+				over := left == 0
+				mu.Unlock()
+				if over {
+					return
 				}
-			} else {
-				o.kind, o.size = kindOfFile(n), fi.Size()
+				time.Sleep(4 * time.Millisecond)
+				continue
 			}
-			got = append(got, o)
-		}
-		<-slot
-		amu.Lock()
-		all = append(all, got...)
-		if first {
-			s.mu.Lock()
-			s.list = all
-			s.mu.Unlock()
-		}
-		amu.Unlock()
-		wg.Add(len(next))
-		for _, x := range next {
-			go read(x)
+			got, next := f.read(s.top, p)
+			mu.Lock()
+			all = append(all, got...)
+			for _, x := range next {
+				if mine[strings.ToLower(x)] {
+					continue
+				}
+				left++
+				if own {
+					early = append(early, x)
+				} else {
+					late = append(late, x)
+				}
+			}
+			left--
+			if first {
+				s.mu.Lock()
+				s.list = all
+				s.mu.Unlock()
+			}
+			mu.Unlock()
 		}
 	}
-	for p := range mine {
-		wg.Add(1)
-		go read(p)
+	n := min(8, max(4, runtime.NumCPU()/2))
+	wg.Add(n)
+	for k := range n {
+		go work(k)
 	}
-	wg.Wait()
-	wg.Add(1)
-	read(s.top)
 	wg.Wait()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.list, s.done, s.busy, s.at = all, true, s.again, time.Now()
 	f.version.Add(1)
 	return s.again
+}
+
+// read gives what one folder holds, and the folders in it.
+func (f *Finder) read(top, p string) (got []*found, next []string) {
+	l, _ := os.ReadDir(p)
+	in, _ := filepath.Rel(top, p)
+	if in == "." {
+		in = ""
+	}
+	d := &folder{p, Fold(in)}
+	for _, x := range l {
+		n := x.Name()
+		if strings.HasPrefix(n, ".") || n == "node_modules" || !x.IsDir() && !ordinary(x.Type()) {
+			continue
+		}
+		at := filepath.Join(p, n)
+		fi, err := x.Info()
+		if err != nil || f.h.Skip(at, fi) {
+			continue
+		}
+		o := &found{dir: d, name: n, low: n, kind: "dir", time: fi.ModTime().UnixMilli()}
+		if low := Fold(n); low != n {
+			o.low = low
+		}
+		if x.IsDir() {
+			next = append(next, at)
+		} else {
+			o.kind, o.size = kindOfFile(n), fi.Size()
+		}
+		got = append(got, o)
+	}
+	return got, next
 }
 
 // ---- finding
@@ -366,6 +418,7 @@ next:
 
 // Find answers the search screen. have holds the paths that are chosen already.
 func (f *Finder) Find(m M, have map[string]bool) M {
+	f.asked.Store(time.Now().UnixMilli())
 	if m.is("fresh") {
 		f.Look()
 	}
