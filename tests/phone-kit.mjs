@@ -18,7 +18,8 @@ export class Phone {
   start() { this.sh(`am start -W -n ${PKG}/.Main`) }
   /** Joins the page. On a new emulator Google's services update themselves, and Android then ends whoever uses them: not this app's doing, so it is opened again. Anything else counts. */
   async look() {
-    const t = this.sh("date '+%m-%d %H:%M:%S.000'").trim()
+    // The line to the emulator may drop for a moment.
+    const t = await until(() => this.sh("date '+%m-%d %H:%M:%S.000'").trim(), 20, 'the line to the phone')
     try { await this.join() } catch (e) {
       const l = this.adb('logcat', '-d', '-b', 'main,system,crash,events', '-t', t).split('\n').filter(l => l.includes(PKG) && /am_kill|am_proc_died|am_crash|am_anr|FATAL|Killing/.test(l) || /FATAL EXCEPTION/.test(l)); console.log('gone?', e.message, l.join('\n').slice(0, 1500))
       if (!l.some(x => /depends on provider/.test(x)) || l.some(x => /am_crash|am_anr|FATAL/.test(x))) throw e

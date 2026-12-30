@@ -417,7 +417,7 @@ function Found({ k, q, by, size, when, inside, on, flip, forget, open, wide, loo
   // Under one heading a day, or a single run where the order is another one.
   const runs = []
   for (const x of l) { const h = head(x); if (h || !runs.length) runs.push([h, []]); runs[runs.length - 1][1].push(x) }
-  return html`${(many || w.length > 0) && html`<div class="lab" style="padding-top:0"><span role="status">لقيت ${thingsOf(r.total)}</span>${many && html`<button class="b q s" onClick=${every}>${all ? 'الغي الكل' : 'اختار الكل'}</button>`}</div>`}
+  return html`${(many || w.length > 0) && html`<div class="lab" style="padding-top:0"><span role="status">لقيت ${thingsOf(r.total)}</span>${many && html`<button class="b q s" disabled=${said !== q} onClick=${every}>${all ? 'الغي الكل' : 'اختار الكل'}</button>`}</div>`}
     ${runs.map(([h, x]) => html`${h}${grid ? html`<div class="grid">${x.map(cell)}</div>` : html`<div class="card list">${x.map(row)}</div>`}`)}
     <div ref=${foot} style="height:1px"></div>${looking}`
 }
