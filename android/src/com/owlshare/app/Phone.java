@@ -29,6 +29,7 @@ import android.util.LruCache;
 import android.util.Size;
 import android.webkit.MimeTypeMap;
 import com.owlshare.core.App;
+import com.owlshare.core.Finder;
 import com.owlshare.core.Json;
 import com.owlshare.core.Source;
 import java.io.ByteArrayOutputStream;
