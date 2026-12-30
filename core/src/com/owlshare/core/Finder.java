@@ -38,7 +38,7 @@ public final class Finder {
     private static final class Shelf {
         final String top;
         volatile List<Item> list = Collections.emptyList();
-        volatile boolean done, busy; volatile long at;
+        volatile boolean done, busy, again; volatile long at;
         Shelf(String t) { top = t; }
     }
 
@@ -113,14 +113,19 @@ public final class Finder {
             if (shelves.keySet().retainAll(now)) version.incrementAndGet();
             for (String t : now) if (!shelves.containsKey(t)) shelves.put(t, new Shelf(t));
             for (final Shelf s : shelves.values()) {
-                if (s.busy || s.done && System.currentTimeMillis() - s.at < 2500) continue;
+                // What a look has passed already may have changed since.
+                if (s.busy) { s.again = true; continue; }
+                if (s.done && System.currentTimeMillis() - s.at < 2500) continue;
                 s.busy = true;
                 Engine.go("find", new Runnable() { public void run() {
-                    try { if (s.top.equals(APPS)) more(s); else walk(s); }
-                    catch (RuntimeException x) { /* what was found so far stays */ }
-                    s.done = true;
-                    s.at = System.currentTimeMillis();
-                    version.incrementAndGet();
+                    do {
+                        s.again = false;
+                        try { if (s.top.equals(APPS)) more(s); else walk(s); }
+                        catch (RuntimeException x) { /* what was found so far stays */ }
+                        s.done = true;
+                        s.at = System.currentTimeMillis();
+                        version.incrementAndGet();
+                    } while (s.again);
                     s.busy = false;
                 } });
             }

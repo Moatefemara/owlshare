@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -43,6 +44,7 @@ type machine struct {
 	drops sync.Map
 	pics  string
 
+	early sync.Once
 	pmu   sync.Mutex
 	pat   time.Time
 	plist []owl.M
@@ -219,6 +221,10 @@ func (m *machine) serve() (string, error) {
 		c := make(chan []byte, 2)
 		m.ears.Store(c, true)
 		m.n.Add(1)
+		// The drives are looked through while the opening picture shows, so that the first search finds them known.
+		if !slices.Contains(os.Args, "--quiet") {
+			m.early.Do(func() { go m.app.Find.Look() })
+		}
 		m.last.Store(time.Now().UnixMilli())
 		defer func() { m.ears.Delete(c); m.n.Add(-1); m.last.Store(time.Now().UnixMilli()) }()
 		f, _ := w.(http.Flusher)

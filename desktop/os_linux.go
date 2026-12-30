@@ -93,6 +93,7 @@ func (m *machine) Drives() []string {
 	h, _ := os.UserHomeDir()
 	return []string{h}
 }
+func (m *machine) First() []string               { return nil }
 func (m *machine) Skip(string, os.FileInfo) bool { return false }
 func shown(string) image.Image                   { return nil }
 func away(string) bool                           { return false }

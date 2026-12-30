@@ -133,6 +133,16 @@ func (m *machine) Skip(p string, fi os.FileInfo) bool {
 	return fi.IsDir() && len(filepath.Dir(p)) == 3 && system[strings.ToLower(fi.Name())]
 }
 
+func (m *machine) First() []string {
+	l := []string{}
+	for _, x := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Desktop, windows.FOLDERID_Documents, windows.FOLDERID_Downloads, windows.FOLDERID_Pictures, windows.FOLDERID_Videos, windows.FOLDERID_Music} {
+		if p, err := windows.KnownFolderPath(x, 0); err == nil {
+			l = append(l, p)
+		}
+	}
+	return l
+}
+
 func away(p string) bool {
 	u, err := windows.UTF16PtrFromString(p)
 	if err != nil {

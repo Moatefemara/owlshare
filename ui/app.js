@@ -401,10 +401,10 @@ function Found({ k, q, by, size, when, inside, on, flip, forget, open, wide, loo
   }
   useEffect(() => { const t = setTimeout(() => load(90), r ? 110 : 0); return () => clearTimeout(t) }, [q])
   useEffect(() => { const c = st.current, f = () => { if (!document.hidden) { c.fresh = true; load(Math.max(90, c.n)) } }; document.addEventListener('visibilitychange', f); return () => { c.gone = true; document.removeEventListener('visibilitychange', f) } }, [])
-  useEffect(() => { if (!r || !r.busy) return; const t = setTimeout(() => load(Math.max(90, st.current.n)), r.known ? 900 : 600); return () => clearTimeout(t) }, [r])
+  useEffect(() => { if (!r || !r.busy) return; const t = setTimeout(() => load(Math.max(90, st.current.n)), r.known ? 900 : r.items.length ? 500 : 150); return () => clearTimeout(t) }, [r])
   useEffect(() => { if (!foot.current) return; const o = new IntersectionObserver(e => e[0].isIntersecting && r && r.items.length < r.total && load(90, true), { rootMargin: '600px' }); o.observe(foot.current); return () => o.disconnect() })
   if (!r) return html`<${Busy} t="بجيبهم..."/>`
-  const l = r.items, sifted = size > 0 || when > 0, looking = !r.known && html`<div class="busy" role="status"><span class="spin"></span>لسه بدوّر، شفت <bdi>${r.seen.toLocaleString('en')}</bdi> لحد دلوقتي</div>`
+  const l = r.items, sifted = size > 0 || when > 0, looking = !r.known && html`<div class="busy" role="status"><span class="spin"></span>${r.seen ? html`لسه بدوّر، شفت <bdi>${r.seen.toLocaleString('en')}</bdi> لحد دلوقتي` : 'بدوّر في الملفات...'}</div>`
   if (!l.length) return looking || html`<div class="none"><${I} n="find"/><p>${w.length ? html`مفيش حاجة اسمها فيه «<bdi>${said.trim()}</bdi>»${k || inside || sifted ? ' هنا' : ''}.` : 'مفيش حاجة هنا.'}</p><div class="pair" style="margin-top:16px">${sifted && html`<button class="b s" onClick=${loose}>شيل فلتر الحجم والوقت</button>`}${(k || inside) && k !== 'app' && w.length > 0 && html`<button class="b s" onClick=${wide}>${inside ? 'دوّر في كل الأماكن' : 'دوّر في كل الأنواع'}</button>`}</div></div>`
   const all = l.length > 1 && l.every(on), many = l.length > 1 && (k || w.length > 0 || sifted || inside)
   const every = async () => { await ask(all ? 'drop-all' : 'add-all', what(said)); forget(); load(Math.max(90, st.current.n)) }

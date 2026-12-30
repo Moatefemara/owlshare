@@ -18,6 +18,8 @@ import (
 type Storage interface {
 	// Drives gives the tops of the storage to look through.
 	Drives() []string
+	// First gives the folders to look through before the rest, where people keep what is theirs.
+	First() []string
 	// Skip says what in them is nobody's to send.
 	Skip(path string, fi os.FileInfo) bool
 }
@@ -53,6 +55,7 @@ type shelf struct {
 	mu         sync.Mutex
 	list       []*found
 	done, busy bool
+	again      bool
 	at         time.Time
 }
 
@@ -138,8 +141,8 @@ func natural(a, b string) int {
 
 // ---- looking through the drives
 
-// look goes through the drives again, unless a look is under way or has only just ended. What was known stays until the new look is complete.
-func (f *Finder) look() {
+// Look goes through the drives again, unless a look is under way or has only just ended. What was known stays until the new look is complete.
+func (f *Finder) Look() {
 	now := f.h.Drives()
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -165,20 +168,38 @@ func (f *Finder) look() {
 		if !s.busy && (!s.done || time.Since(s.at) > 2500*time.Millisecond) {
 			s.busy = true
 			go f.walk(s)
+		} else if s.busy {
+			// What this look has passed already may have changed since.
+			s.again = true
 		}
 		s.mu.Unlock()
 	}
 }
 
 func (f *Finder) walk(s *shelf) {
+	for f.once(s) {
+	}
+}
+
+// once goes through a drive one time, and says whether another was asked for meanwhile.
+func (f *Finder) once(s *shelf) bool {
 	first := !s.done
 	var (
 		all  []*found
 		amu  sync.Mutex
 		wg   sync.WaitGroup
-		slot = make(chan struct{}, min(8, max(2, runtime.NumCPU()/2)))
+		slot = make(chan struct{}, min(8, max(4, runtime.NumCPU()/2)))
 		read func(string)
+		mine = map[string]bool{}
 	)
+	s.mu.Lock()
+	s.again = false
+	s.mu.Unlock()
+	for _, p := range f.h.First() {
+		if in, err := filepath.Rel(s.top, p); err == nil && in != "." && !strings.HasPrefix(in, "..") {
+			mine[p] = true
+		}
+	}
 	read = func(p string) {
 		defer wg.Done()
 		slot <- struct{}{}
@@ -203,8 +224,10 @@ func (f *Finder) walk(s *shelf) {
 			if low := Fold(n); low != n {
 				o.low = low
 			}
-			if x.IsDir() {
-				next = append(next, filepath.Join(p, n))
+			if at := filepath.Join(p, n); x.IsDir() {
+				if !mine[at] {
+					next = append(next, at)
+				}
 			} else {
 				o.kind, o.size = kindOfFile(n), fi.Size()
 			}
@@ -224,13 +247,19 @@ func (f *Finder) walk(s *shelf) {
 			go read(x)
 		}
 	}
+	for p := range mine {
+		wg.Add(1)
+		go read(p)
+	}
+	wg.Wait()
 	wg.Add(1)
 	read(s.top)
 	wg.Wait()
 	s.mu.Lock()
-	s.list, s.done, s.busy, s.at = all, true, false, time.Now()
+	defer s.mu.Unlock()
+	s.list, s.done, s.busy, s.at = all, true, s.again, time.Now()
 	f.version.Add(1)
-	s.mu.Unlock()
+	return s.again
 }
 
 // ---- finding
@@ -331,7 +360,7 @@ next:
 // Find answers the search screen. have holds the paths that are chosen already.
 func (f *Finder) Find(m M, have map[string]bool) M {
 	if m.is("fresh") {
-		f.look()
+		f.Look()
 	}
 	// Asked before the search: an answer that says the look is over holds all that it found.
 	busy, known, seen := false, true, 0
