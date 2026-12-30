@@ -26,3 +26,4 @@ put('Download/فيديو صب الخرسانة.mp4', 30000000 if small else 1400
 put('Download/عقد التوريد.pdf', 320000, 3000)
 os.makedirs(os.path.join(top, 'Documents/فولدر الأبواب'), exist_ok=True)
 os.makedirs(os.path.join(top, '.hidden'), exist_ok=True); put('.hidden/جدول الأبواب.dwg', 5, 5)
+put('Download/عقد التوريد.bak', 900, 10); put('Download/setup.log', 900, 20)

@@ -307,6 +307,13 @@ func (f *Finder) order(by string) []*found {
 	return a
 }
 
+var leavings = " log tmp temp dat ini lock dwl dwl2 bak sv$ ac$ db etl pf part partial crdownload lnk "
+
+// dull says that a file is something programs leave behind: kept out of the latest files, and found by its name like any other.
+func dull(x *found) bool {
+	return x.kind == "file" && strings.Contains(leavings, " "+strings.TrimPrefix(filepath.Ext(x.low), ".")+" ")
+}
+
 // all gives everything that fits what was asked, best first.
 func (f *Finder) all(m M) []*found {
 	k, in := m.str("k"), m.str("in")
@@ -319,7 +326,7 @@ next:
 	for _, x := range f.order(m.str("sort")) {
 		dir := x.kind == "dir"
 		if k == "" {
-			if len(w) == 0 && in == "" && dir {
+			if len(w) == 0 && in == "" && (dir || dull(x)) {
 				continue
 			}
 		} else if x.kind != k {

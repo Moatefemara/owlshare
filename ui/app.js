@@ -57,7 +57,8 @@ const WHY = {
   error: 'حصلت مشكلة. جرّب تاني.',
 }
 // A Latin tail such as "2.dwg" stays in one piece inside an Arabic name.
-const nm = m => { const n = String(m).replace(/[\u202a-\u202e\u2066-\u2069]/g, ''); return /[\u0590-\u08ff]/.test(n) ? n.replace(/[0-9A-Za-z_()\-]+\.[A-Za-z0-9]+$/, '\u2066$&\u2069') : n }
+// The end of an Arabic name that is Latin stays in one piece: 2.dwg, not dwg.2. Marks do it, since an old WebView turns whole names around when it meets the newer signs for this.
+const nm = m => { const n = String(m).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''); return /[\u0590-\u08ff]/.test(n) ? n.replace(/[0-9A-Za-z_()\-]+\.[A-Za-z0-9]+$/, x => '\u200e' + x.replace(/[^0-9A-Za-z]+/g, '\u200e$&\u200e')) : n }
 const sizeOf = b => { b = +b || 0; const u = ['بايت', 'كيلو', 'ميجا', 'جيجا', 'تيرا']; let i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++ } return `${b >= 100 || i === 0 ? Math.round(b) : b >= 10 ? b.toFixed(1) : b.toFixed(2)} ${u[i]}` }
 const rateOf = b => sizeOf(b) + '/ث'
 const many = (n, one, two, few, lots) => n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n.toLocaleString('en')} ${few}` : `${n.toLocaleString('en')} ${lots}`

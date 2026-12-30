@@ -241,6 +241,10 @@ public final class Finder {
         return sorted = r;
     }
 
+    /** What programs leave behind: kept out of the latest files, and found by its name like any other. */
+    private static final String LEAVINGS = " log tmp temp dat ini lock dwl dwl2 bak sv$ ac$ db etl pf part partial crdownload lnk ";
+    private static boolean leaving(String n) { return LEAVINGS.contains(" " + n.substring(n.lastIndexOf('.') + 1) + " ") && n.indexOf('.') >= 0; }
+
     /** All that fits what was asked, best first. */
     List<Item> all(Json.Obj a) {
         String k = a.str("k"), in = a.str("in"), by = a.str("sort");
@@ -251,7 +255,7 @@ public final class Finder {
         ArrayList<Item> top = new ArrayList<Item>(), r = new ArrayList<Item>();
         for (Item x : order(by)) {
             boolean dir = x.kind.equals("dir"), app = x.dir == null;
-            if (k.isEmpty()) { if (w.length == 0 && in.isEmpty() && (dir || app || x.dir.dull && x.kind.equals("file"))) continue; }
+            if (k.isEmpty()) { if (w.length == 0 && in.isEmpty() && (dir || app || x.kind.equals("file") && (x.dir.dull || leaving(x.low)))) continue; }
             else if (!x.kind.equals(k)) continue;
             if (sized && (dir || x.size < min || max > 0 && x.size >= max)) continue;
             if (x.time < since || till > 0 && x.time >= till) continue;

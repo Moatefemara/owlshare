@@ -4,7 +4,7 @@ export const typed = q => `(()=>{const e=document.querySelector('.find input');O
 export async function finds({ ev, api, sleep, until, check, shot, many, win }) {
   const js = JSON.stringify, seen = (f, secs, what) => until(() => ev(f), secs, what).then(() => true, e => { console.log(e.message); return false })
   const type = async q => { const t = Date.now(); await ev(typed(q)); return t }
-  const first = n => `(document.querySelector('.card.list .row b')||{innerText:''}).innerText.replace(/[\\u2066-\\u2069]/g,'').includes(${js(n)})`
+  const first = n => `(document.querySelector('.card.list .row b')||{innerText:''}).innerText.replace(/[\\u200e\\u2066-\\u2069]/g,'').includes(${js(n)})`
   const kind = t => ev(`[...document.querySelectorAll('.kinds button')].find(x=>x.innerText===${js(t)}).click()`), pick = (i, o) => ev(`document.querySelectorAll('.sift button')[${i}].click()`).then(() => sleep(150)).then(() => ev(`document.querySelectorAll('.opts button')[${o}].click()`))
   const n = async () => (await api('state')).basket.n
   await seen("!!document.querySelector('.ways .b.p')", 10, 'the button'); let t = Date.now(); await ev("document.querySelector('.ways .b.p').click()"); check('opens with the latest files', await seen("!!document.querySelector('.lab.day')&&!!document.querySelector('.row .mark')", 20, 'the first files'), Date.now() - t, 'ms')

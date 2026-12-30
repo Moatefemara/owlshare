@@ -72,7 +72,7 @@ async function main() {
   ph.sh('cd /sdcard && tar xf /data/local/tmp/many.tar 2>&1 | tail -2; rm /data/local/tmp/many.tar'); console.log('files on the phone', ph.sh('find /sdcard -type f | wc -l').trim())
   ph.sh('am force-stop ' + PKG); await sleep(800); ph.start(); await ph.look(); await sleep(800); await ph.tap('nav button', 0)
   await finds({ ev: x => ph.ev(x), api: (w, a) => ph.api(w, a), sleep, until, check, shot: n => ph.shot(n), many: MANY })
-  await until(async () => (await ph.state()).basket.items.every(x => !x.counting), 20, 'the count'); await lap.api('trust', { id: me.id, on: true }); let fj = (await ph.api('send', { to: [id] }))[0]; r = await settled(ph, fj, 90); const L = T + '/lap/OWLSHARE/', M = T + '/many/Documents/'
+  await until(async () => (await ph.state()).basket.items.every(x => !x.counting), 20, 'the count'); await lap.api('trust', { id: me.id, on: true }); await dial(ph, '10.0.2.2:47800'); let fj = (await ph.api('send', { to: [id] }))[0]; r = await settled(ph, fj, 90); const L = T + '/lap/OWLSHARE/', M = T + '/many/Documents/'
   check('what was found arrives, identical', r.state === 'done' && hash(L + 'جدول الأبواب والشبابيك.dwg') === hash(M + 'مشروع مستشفى النصر/لوحات/جدول الأبواب والشبابيك.dwg') && hash(L + 'Villa_Facade_A1.DXF') === hash(T + '/many/Download/Villa_Facade_A1.DXF') && fs.statSync(L + 'فولدر الأبواب').isDirectory(), r.state, r.why)
   const known = async k => (await until(async () => { const r = await ph.api('find', { k, n: 90 }); return !r.busy && r }, 60, 'the look')).items
   await ph.api('find', { fresh: true }); const pics = await known('pic'), vids = (await ph.api('find', { q: 'VID_2026121' })).items, apps = (await known('app')).filter(x => x.key.startsWith('a:'))

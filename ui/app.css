@@ -248,6 +248,9 @@ textarea.in{min-height:140px;resize:none;unicode-bidi:plaintext}
 .hit{display:flex;gap:13px;align-items:center;flex:1;min-width:0;text-align:start}
 mark{background:var(--lead);color:var(--white);border-radius:3px}
 
+.picks .body{overflow-anchor:none}
+.cell>.i{position:absolute;top:50%;left:50%;margin:-11px 0 0 -11px}
+
 /* a laptop has room for two halves */
 @media(min-width:880px){
  .shell.wide main{flex-direction:row}
@@ -267,7 +270,7 @@ mark{background:var(--lead);color:var(--white);border-radius:3px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 h3.name{display:flex;gap:6px;min-width:0}h3.name bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}h3.name span{flex:none;color:var(--grey);font-weight:400}
 /* For a phone whose WebView was never updated: no aspect-ratio before Chrome 88, no gap in rows before 84. */
-@supports not (aspect-ratio:1){.cell:before,.qr:before,.cam:before{content:"";display:block;padding-top:100%;grid-area:1/1}.cell>.i,.qr>svg{grid-area:1/1}.cell .nm{position:absolute}.qr>svg{height:auto}.cam video{position:absolute;top:0;left:0}}
+@supports not (aspect-ratio:1){.cell:before,.qr:before,.cam:before{content:"";display:block;padding-top:100%;grid-area:1/1}.qr>svg{grid-area:1/1}.cell .nm{position:absolute}.qr>svg{height:auto}.cam video{position:absolute;top:0;left:0}}
 .old .tray>*+*,.old .job .top>*+*,.old .busy>*+*{margin-right:12px}.old .row>*+*,.old .g13>*+*{margin-right:13px}.old .g14>*+*,.old .step>*+*{margin-right:14px}
 .old header>*+*,.old .note>*+*{margin-right:9px}.old .seg>*+*,.old .crumbs>*+*{margin-right:4px}.old .tabs>*+*,.old .hit>*+*,.old h3.name>*+*{margin-right:6px}
 .old .b>*+*,.old .b>span:first-child{margin-right:9px}.old .b>.i:first-child{margin-left:9px}.old .b>.i:first-child+*{margin-right:0}.old .chip>.i:first-child{margin-left:5px}

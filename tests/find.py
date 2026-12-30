@@ -29,7 +29,7 @@ def fold(s):
     return s.replace('ة', 'ه').replace('ى', 'ي').replace('ـ', '')
 # The newest first, and nothing from hidden folders.
 r = both(); check('the newest first', names(r)[:2] == ['جدول الأبواب والشبابيك.dwg', 'عقد التوريد.pdf'], names(r)[:3]); check('in order of time', all(a['time'] >= b['time'] for a, b in zip(r['items'], r['items'][1:])))
-check('nothing hidden', both(q='الأبواب.dwg')['total'] == 0)
+check('what programs leave is found by name only', both(q='عقد bak')['total'] == 1 and both(q='setup.log')['total'] == 1); check('nothing hidden', both(q='الأبواب.dwg')['total'] == 0)
 # However an Arabic name is typed.
 want = both(q='الأبواب')['total']; check('part of an Arabic name', want == sum('الابواب' in fold(os.path.basename(p)) for p in every) + 1, want)
 for q in 'الابواب', 'الإبواب', 'الأبـواب', 'اَلْأَبْوَاب': check(f'typed as {q}', both(q=q)['total'] == want)
@@ -43,7 +43,7 @@ check('a folder by name', names(both(q='فولدر الابواب', k='dir')) ==
 check('drawings', all(re.search(r'\.(dwg|dxf)$', n, re.I) for n in names(both(k='cad', n=400)))); check('documents', all(re.search(r'\.(pdf|xlsx|docx|txt)$', n) for n in names(both(k='doc', n=400))))
 check('the largest first', names(both(sort='size'))[0] == 'فيديو صب الخرسانة.mp4'); check('larger than a gigabyte', both(min=1e9)['total'] == 1)
 check('between two sizes', both(min=1e6, max=2e6)['total'] == sum(1e6 <= os.path.getsize(p) < 2e6 for p in every))
-s = int((time.time() - 864e2) * 1000); check('since yesterday', both(since=s)['total'] == 3); check('before then', both(till=s)['total'] == len(every) - 3)
+s = int((time.time() - 864e2) * 1000); check('since yesterday', both(since=s)['total'] == 3); check('before then', both(till=s)['total'] == len(every) - 5)
 n = names(both(sort='name', q='جدول الابواب', k='doc', n=400)); k = [int(x) for x in (re.findall(r' (\d+)\.', y)[0] for y in n)]; check('names in the order of their numbers', k == sorted(k) and len(k) > 50)
 check('inside a folder', all(i['at'].startswith(T + '/Documents/مشروع مستشفى النصر') for i in both(**{'in': T + '/Documents/مشروع مستشفى النصر', 'n': 900})['items']))
 a, b = both(k='pic', n=50), both(k='pic', **{'from': 50}, n=50); check('the next page goes on', not {i['key'] for i in a['items']} & {i['key'] for i in b['items']} and a['items'][-1]['time'] >= b['items'][0]['time'])
