@@ -81,7 +81,7 @@ async function main() {
   await ph.ev(typed('')); await ph.tapText('فولدرات'); await sleep(400); await ph.shot('07-places'); await ph.tapText('تطبيقات'); await sleep(1200); await ph.shot('08-apps'); await ph.ev('shut()')
   await ph.api('empty'); await ph.api('add', { paths: [save + '/مشروع الفيلا'] }); await sleep(1200); await ph.shot('09-ready')
   await lap.api('trust', { id: me.id, on: true }); j = (await ph.api('send', { to: [id] }))[0]
-  await until(async () => { const x = await job(ph, x => x.id === j); return x && (x.done > x.bytes * .4 || /done|fail|stop|no/.test(x.state)) }, 60, 'the middle').catch(() => {}); await ph.shot('10-sending'); await ph.tap('nav button', 1); await ph.shot('10-sending-list'); await ph.tap('nav button', 0); r = await settled(ph, j, 180); b = tree(T + '/lap/OWLSHARE/مشروع الفيلا')
+  await until(async () => { const x = await job(ph, x => x.id === j); return x && (x.done > x.bytes * .4 || /done|fail|stop|no/.test(x.state)) }, 60, 'the middle').catch(() => {}); await ph.shot('10-sending'); await ph.tap('nav button', 1); const lt = Date.now(); check('its card shows at once', await until(() => ph.ev("(e=>!!e&&+getComputedStyle(e).opacity>.95)(document.querySelector('.page .swipe'))"), 6, 'the card').then(() => Date.now() - lt < 2500, () => false), Date.now() - lt, 'ms'); await ph.shot('10-sending-list'); await ph.tap('nav button', 0); r = await settled(ph, j, 180); b = tree(T + '/lap/OWLSHARE/مشروع الفيلا')
   check('phone to laptop, identical', r.state === 'done' && same(a, b), r.state, r.why, diff(a, b), (r.bytes / (r.ended - r.began) / 1000).toFixed(1) + ' MB/s')
 
   // An app from the phone, and something shared from another app.
